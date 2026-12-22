@@ -442,6 +442,18 @@ textarea:focus {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
+  align-items: stretch;
+}
+
+.io-grid .field {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 14px;
+}
+
+.io-grid textarea {
+  flex: 1;
+  min-height: 136px;
 }
 
 @media (max-width: 760px) {
@@ -457,11 +469,26 @@ textarea:focus {
   justify-content: space-between;
   align-items: center;
   gap: 8px;
+  min-height: 30px;
+}
+
+.label-row label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .char-counter {
   font-size: 0.78rem;
   color: var(--muted);
+  white-space: nowrap;
+}
+
+.mini-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 textarea {
@@ -554,17 +581,14 @@ textarea[readonly] {
   background: var(--primary-soft);
 }
 
-.mini-actions {
-  display: flex;
-  gap: 6px;
-}
-
 .btn-mini {
   background: var(--btn-sec-bg);
   color: var(--btn-sec-text);
-  padding: 4px 9px;
+  padding: 0 9px;
+  height: 28px;
   font-size: 0.78rem;
   border-radius: 6px;
+  white-space: nowrap;
 }
 
 .btn-mini:hover:not(:disabled) {
