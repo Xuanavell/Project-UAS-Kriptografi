@@ -1,7 +1,30 @@
-// VigCrypt 256 — Frontend Logic
+// VigCrypt 256 — Frontend Logic (Light/Dark Theme + SVG Icons)
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => document.querySelectorAll(sel);
+
+// --- Mode Gelap & Terang ---
+const btnThemeToggle = $("#btn-theme-toggle");
+const iconSun = $("#icon-sun");
+const iconMoon = $("#icon-moon");
+const themeLabel = $("#theme-label");
+
+function syncThemeUI() {
+  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  iconSun.classList.toggle("hidden", !isDark);
+  iconMoon.classList.toggle("hidden", isDark);
+  themeLabel.textContent = isDark ? "Mode Terang" : "Mode Gelap";
+}
+
+btnThemeToggle.addEventListener("click", () => {
+  const current = document.documentElement.getAttribute("data-theme") || "light";
+  const next = current === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  localStorage.setItem("vigcrypt-theme", next);
+  syncThemeUI();
+});
+
+syncThemeUI();
 
 // --- Helper Umum ---
 function formatBytes(bytes) {
@@ -39,6 +62,19 @@ function isImageFilename(name) {
   return /\.(png|jpe?g|gif|webp|bmp)$/i.test(name || "");
 }
 
+function bindPasswordToggle(buttonEl, inputEl) {
+  const syncEye = () => {
+    const visible = inputEl.type === "text";
+    buttonEl.querySelector(".eye-open").classList.toggle("hidden", visible);
+    buttonEl.querySelector(".eye-closed").classList.toggle("hidden", !visible);
+  };
+  buttonEl.addEventListener("click", () => {
+    inputEl.type = inputEl.type === "password" ? "text" : "password";
+    syncEye();
+  });
+  return syncEye;
+}
+
 // --- Navigasi Tab ---
 $$(".tab-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
@@ -64,8 +100,13 @@ const textKey = $("#text-key");
 const textFormat = $("#text-format");
 const textAlert = $("#text-alert");
 const btnProcessText = $("#btn-process-text");
+const processTextLabel = $("#process-text-label");
 const btnCopyText = $("#btn-copy-text");
+const copyTextLabel = $("#copy-text-label");
 const btnSwapText = $("#btn-swap-text");
+const swapTextLabel = $("#swap-text-label");
+
+const syncTextEye = bindPasswordToggle($("#toggle-text-key"), textKey);
 
 function updateTextModeUI() {
   const isEnc = textMode === "encrypt";
@@ -76,10 +117,10 @@ function updateTextModeUI() {
     ? `Ciphertext (${textFormat.value.toUpperCase()})`
     : "Plaintext (Hasil Dekripsi)";
   textInput.placeholder = isEnc
-    ? "Ketik pesan rahasia yang ingin dienkripsi di sini..."
+    ? "Ketik teks yang ingin dienkripsi di sini..."
     : `Tempelkan ciphertext format ${textFormat.value.toUpperCase()} di sini...`;
-  btnProcessText.textContent = isEnc ? "⚡ Proses Enkripsi" : "⚡ Proses Dekripsi";
-  btnSwapText.textContent = isEnc ? "⇄ Uji Dekripsi" : "⇄ Uji Enkripsi";
+  processTextLabel.textContent = isEnc ? "Proses Enkripsi" : "Proses Dekripsi";
+  swapTextLabel.textContent = isEnc ? "Uji Dekripsi" : "Uji Enkripsi";
 }
 
 $$("#text-mode-group .seg-btn").forEach((btn) => {
@@ -97,13 +138,10 @@ textInput.addEventListener("input", () => {
   $("#text-input-count").textContent = `${textInput.value.length} karakter`;
 });
 
-$("#toggle-text-key").addEventListener("click", () => {
-  textKey.type = textKey.type === "password" ? "text" : "password";
-});
-
 $("#gen-text-key").addEventListener("click", () => {
   textKey.value = generateRandomKey(14);
   textKey.type = "text";
+  syncTextEye();
 });
 
 $("#btn-sample-text").addEventListener("click", () => {
@@ -114,6 +152,7 @@ $("#btn-sample-text").addEventListener("click", () => {
   updateTextModeUI();
   textKey.value = "KRIPTO2026";
   textKey.type = "text";
+  syncTextEye();
   textInput.value = "Halo! Ini adalah uji coba enkripsi Extended Vigenere Cipher 256-Byte.";
   $("#text-input-count").textContent = `${textInput.value.length} karakter`;
   hideAlert(textAlert);
@@ -133,9 +172,8 @@ btnCopyText.addEventListener("click", async () => {
   if (!textOutput.value) return;
   try {
     await navigator.clipboard.writeText(textOutput.value);
-    const old = btnCopyText.textContent;
-    btnCopyText.textContent = "✅ Tersalin";
-    setTimeout(() => (btnCopyText.textContent = old), 1400);
+    copyTextLabel.textContent = "Tersalin";
+    setTimeout(() => (copyTextLabel.textContent = "Salin"), 1400);
   } catch {
     textOutput.select();
     document.execCommand("copy");
@@ -189,13 +227,11 @@ btnProcessText.addEventListener("click", async () => {
     btnCopyText.disabled = false;
     btnSwapText.disabled = false;
 
-    // Update metrik
     $("#m-text-size").textContent = `${data.total_bytes} byte`;
     $("#m-text-time").textContent = `${data.elapsed_ms} ms`;
     $("#m-text-entropy").textContent = `${data.input_metrics.entropy} → ${data.output_metrics.entropy} bit`;
     $("#m-text-hash").textContent = data.output_metrics.sha256;
 
-    // Update tabel langkah
     $("#text-steps-note").textContent =
       data.total_bytes > data.steps.length
         ? `Menampilkan ${data.steps.length} dari ${data.total_bytes} byte`
@@ -222,8 +258,8 @@ btnProcessText.addEventListener("click", async () => {
     showAlert(
       textAlert,
       textMode === "encrypt"
-        ? "Enkripsi teks berhasil! Klik 'Uji Dekripsi' untuk memverifikasi hasilnya kembali ke teks asli."
-        : "Dekripsi teks berhasil! Plaintext asli telah dikembalikan.",
+        ? "Enkripsi teks berhasil. Klik 'Uji Dekripsi' untuk memverifikasi hasil kembali ke teks asli."
+        : "Dekripsi teks berhasil. Plaintext asli telah dikembalikan.",
       "success"
     );
   } catch (err) {
@@ -248,10 +284,13 @@ const fileAlert = $("#file-alert");
 const dropzone = $("#dropzone");
 const fileSelectedInfo = $("#file-selected-info");
 const btnProcessFile = $("#btn-process-file");
+const processFileLabel = $("#process-file-label");
+
+const syncFileEye = bindPasswordToggle($("#toggle-file-key"), fileKey);
 
 function updateFileModeUI() {
   const isEnc = fileMode === "encrypt";
-  btnProcessFile.textContent = isEnc ? "⚡ Proses Enkripsi File" : "⚡ Proses Dekripsi File";
+  processFileLabel.textContent = isEnc ? "Proses Enkripsi File" : "Proses Dekripsi File";
 }
 
 $$("#file-mode-group .seg-btn").forEach((btn) => {
@@ -263,13 +302,10 @@ $$("#file-mode-group .seg-btn").forEach((btn) => {
   });
 });
 
-$("#toggle-file-key").addEventListener("click", () => {
-  fileKey.type = fileKey.type === "password" ? "text" : "password";
-});
-
 $("#gen-file-key").addEventListener("click", () => {
   fileKey.value = generateRandomKey(16);
   fileKey.type = "text";
+  syncFileEye();
 });
 
 function handleSelectedFile(file) {
@@ -287,10 +323,9 @@ function handleSelectedFile(file) {
     return;
   }
 
-  fileSelectedInfo.textContent = `📎 ${file.name} (${formatBytes(file.size)})`;
+  fileSelectedInfo.textContent = `${file.name} (${formatBytes(file.size)})`;
   fileSelectedInfo.classList.remove("hidden");
 
-  // Otomatis pindah ke mode Dekripsi jika user memilih file .enc
   if (file.name.toLowerCase().endsWith(".enc") && fileMode === "encrypt") {
     fileMode = "decrypt";
     $$("#file-mode-group .seg-btn").forEach((b) =>
@@ -299,7 +334,6 @@ function handleSelectedFile(file) {
     updateFileModeUI();
   }
 
-  // Tampilkan preview jika file adalah gambar
   if (file.type.startsWith("image/") || isImageFilename(file.name)) {
     inputPreviewUrl = URL.createObjectURL(file);
     $("#input-image-preview").src = inputPreviewUrl;
@@ -368,7 +402,7 @@ btnProcessFile.addEventListener("click", async () => {
   formData.append("file", selectedFile);
 
   btnProcessFile.disabled = true;
-  btnProcessFile.textContent = "⏳ Memproses...";
+  processFileLabel.textContent = "Memproses...";
 
   try {
     const res = await fetch("/api/file/process", {
@@ -392,8 +426,8 @@ btnProcessFile.addEventListener("click", async () => {
 
     $("#file-result-title").textContent =
       meta.mode === "encrypt"
-        ? "✅ File Berhasil Dienkripsi"
-        : "✅ File Berhasil Didekripsi";
+        ? "File Berhasil Dienkripsi"
+        : "File Berhasil Didekripsi";
     $("#file-result-subtitle").textContent = `${meta.input_filename} → ${meta.output_filename}`;
     $("#m-file-size").textContent = `${formatBytes(meta.input_metrics.size_bytes)} → ${formatBytes(meta.output_metrics.size_bytes)}`;
     $("#m-file-time").textContent = `${meta.elapsed_ms} ms`;
@@ -401,7 +435,6 @@ btnProcessFile.addEventListener("click", async () => {
     $("#m-file-hash-in").textContent = meta.input_metrics.sha256;
     $("#m-file-hash-out").textContent = meta.output_metrics.sha256;
 
-    // Preview gambar jika hasil dekripsi berupa file gambar
     if (meta.mode === "decrypt" && isImageFilename(meta.output_filename)) {
       $("#output-image-preview").src = processedBlobUrl;
       $("#output-image-preview-wrap").classList.remove("hidden");
@@ -409,7 +442,6 @@ btnProcessFile.addEventListener("click", async () => {
       $("#output-image-preview-wrap").classList.add("hidden");
     }
 
-    // Tabel 16 byte pertama
     $("#file-steps-body").innerHTML = meta.steps
       .map(
         (s) => `
