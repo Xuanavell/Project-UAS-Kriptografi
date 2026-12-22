@@ -12,7 +12,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=6) }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=7) }}" />
 </head>
 <body>
   <div class="app-shell">
@@ -100,23 +100,6 @@
     <section id="tab-text" class="tab-panel active">
       <div class="card">
         <div class="card-header-row">
-          <div class="segmented" id="text-mode-group">
-            <button type="button" class="seg-btn active" data-mode="encrypt">
-              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-              </svg>
-              <span>Enkripsi</span>
-            </button>
-            <button type="button" class="seg-btn" data-mode="decrypt">
-              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                <path d="M7 11V7a5 5 0 0 1 9.9-1"></path>
-              </svg>
-              <span>Dekripsi</span>
-            </button>
-          </div>
-
           <div class="controls-wrap">
             <div class="inline-control">
               <label for="text-variant">Varian:</label>
@@ -136,6 +119,7 @@
               </select>
             </div>
           </div>
+          <span class="badge" id="text-direction-hint">Kiri → Kanan (Enkripsi) · Kanan → Kiri (Dekripsi)</span>
         </div>
 
         <div class="field" id="text-key-field">
@@ -229,14 +213,14 @@
               <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
               <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
             </svg>
-            <span>Enkripsi</span>
+            <span>Proses Enkripsi</span>
           </button>
           <button type="button" class="btn-success" id="btn-decrypt-text">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
               <path d="M7 11V7a5 5 0 0 1 9.9-1"></path>
             </svg>
-            <span>Dekripsi</span>
+            <span>Proses Dekripsi</span>
           </button>
           <button type="button" class="btn-secondary" id="btn-sample-text">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -929,6 +913,6 @@
     </footer>
   </div>
 
-  <script src="{{ url_for('static', filename='app.js', v=6) }}"></script>
+  <script src="{{ url_for('static', filename='app.js', v=7) }}"></script>
 </body>
 </html>

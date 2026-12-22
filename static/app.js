@@ -345,9 +345,6 @@ function getHillMatrix() {
 
 function setActiveTextMode(mode) {
   textMode = mode;
-  $$("#text-mode-group .seg-btn").forEach((b) =>
-    b.classList.toggle("active", b.dataset.mode === mode)
-  );
 }
 
 function syncTextCounters() {
@@ -394,18 +391,6 @@ function updateTextModeUI() {
     textKeyHint.textContent = "Mode Mod 256 mendukung semua huruf, angka, spasi, dan simbol (UTF-8).";
   }
 }
-
-$$("#text-mode-group .seg-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    setActiveTextMode(btn.dataset.mode);
-    hideAlert(textAlert);
-    if (textMode === "encrypt") {
-      textInput.focus();
-    } else {
-      textOutput.focus();
-    }
-  });
-});
 
 textVariant.addEventListener("change", () => {
   updateTextModeUI();
