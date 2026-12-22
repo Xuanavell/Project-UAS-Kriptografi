@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VigCrypt 256 — Aplikasi Kriptografi Extended Vigenère</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">🔐</div>
+        <div>
+          <h1>VigCrypt 256</h1>
+          <p class="subtitle">Aplikasi Kriptografi <strong>Extended Vigenère Cipher (256-Byte)</strong> — Teks &amp; Semua Jenis File</p>
+        </div>
+      </div>
+      <div class="formula-pills">
+        <span class="pill">Enkripsi: <code>Cᵢ = (Pᵢ + Kᵢ) mod 256</code></span>
+        <span class="pill">Dekripsi: <code>Pᵢ = (Cᵢ - Kᵢ) mod 256</code></span>
+      </div>
+    </header>
+
+    <!-- Navigasi Tab -->
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="text" role="tab" aria-selected="true">
+        📝 Teks (Enkripsi / Dekripsi)
+      </button>
+      <button class="tab-btn" data-tab="file" role="tab" aria-selected="false">
+        📁 File &amp; Media (Gambar, PDF, Audio, dll.)
+      </button>
+      <button class="tab-btn" data-tab="guide" role="tab" aria-selected="false">
+        📘 Cara Kerja Algoritma
+      </button>
+    </nav>
+
+    <!-- TAB 1: TEKS -->
+    <section id="tab-text" class="tab-panel active">
+      <div class="card">
+        <div class="card-header-row">
+          <div class="segmented" id="text-mode-group">
+            <button type="button" class="seg-btn active" data-mode="encrypt">🔒 Enkripsi Teks</button>
+            <button type="button" class="seg-btn" data-mode="decrypt">🔓 Dekripsi Teks</button>
+          </div>
+          <div class="inline-control">
+            <label for="text-format">Format Ciphertext:</label>
+            <select id="text-format">
+              <option value="base64" selected>Base64 (Direkomendasikan)</option>
+              <option value="hex">Hexadecimal (HEX)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="text-key">Kunci Rahasia (Key)</label>
+            <div class="key-input-wrap">
+              <input type="password" id="text-key" placeholder="Masukkan kunci (contoh: KRIPTO2026)" autocomplete="off" />
+              <button type="button" class="btn-ghost" id="toggle-text-key" title="Tampilkan / sembunyikan kunci">👁️</button>
+              <button type="button" class="btn-ghost" id="gen-text-key" title="Buat kunci acak">🎲 Acak</button>
+            </div>
+            <small class="hint">Kunci mendukung huruf, angka, spasi, maupun simbol (UTF-8).</small>
+          </div>
+        </div>
+
+        <div class="io-grid">
+          <div class="field">
+            <div class="label-row">
+              <label for="text-input" id="text-input-label">Plaintext (Teks Asli)</label>
+              <span class="char-counter" id="text-input-count">0 karakter</span>
+            </div>
+            <textarea id="text-input" rows="6" placeholder="Ketik pesan rahasia yang ingin dienkripsi di sini..."></textarea>
+          </div>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="text-output" id="text-output-label">Ciphertext (Hasil Enkripsi)</label>
+              <div class="mini-actions">
+                <button type="button" class="btn-mini" id="btn-copy-text" disabled>📋 Salin</button>
+                <button type="button" class="btn-mini" id="btn-swap-text" disabled title="Pindahkan hasil ke kolom input untuk menguji dekripsi">⇄ Uji Balik</button>
+              </div>
+            </div>
+            <textarea id="text-output" rows="6" readonly placeholder="Hasil akan muncul di sini..."></textarea>
+          </div>
+        </div>
+
+        <div class="action-bar">
+          <button type="button" class="btn-primary" id="btn-process-text">⚡ Proses Enkripsi</button>
+          <button type="button" class="btn-secondary" id="btn-sample-text">✨ Isi Contoh</button>
+          <button type="button" class="btn-secondary" id="btn-clear-text">🗑️ Bersihkan</button>
+        </div>
+
+        <div id="text-alert" class="alert hidden"></div>
+      </div>
+
+      <!-- Statistik & Langkah Teks -->
+      <div id="text-result-extra" class="extra-section hidden">
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <span class="metric-label">Ukuran Data</span>
+            <strong class="metric-val" id="m-text-size">0 byte</strong>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Waktu Proses</span>
+            <strong class="metric-val" id="m-text-time">0 ms</strong>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Entropi Input → Output</span>
+            <strong class="metric-val" id="m-text-entropy">0 → 0 bit</strong>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">SHA-256 Output</span>
+            <code class="metric-hash" id="m-text-hash">-</code>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title-row">
+            <h3>🔍 Visualisasi Langkah Perhitungan (Per Byte)</h3>
+            <span class="badge" id="text-steps-note">Menampilkan maksimal 24 byte pertama</span>
+          </div>
+          <div class="table-wrap">
+            <table class="steps-table">
+              <thead>
+                <tr>
+                  <th>i</th>
+                  <th>Input (Char)</th>
+                  <th>Byte Input</th>
+                  <th>Key (Char)</th>
+                  <th>Byte Key</th>
+                  <th>Rumus Modulo 256</th>
+                  <th>Byte Hasil</th>
+                  <th>Hex</th>
+                </tr>
+              </thead>
+              <tbody id="text-steps-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: FILE -->
+    <section id="tab-file" class="tab-panel">
+      <div class="card">
+        <div class="card-header-row">
+          <div class="segmented" id="file-mode-group">
+            <button type="button" class="seg-btn active" data-mode="encrypt">🔒 Enkripsi File</button>
+            <button type="button" class="seg-btn" data-mode="decrypt">🔓 Dekripsi File</button>
+          </div>
+          <span class="badge">Maksimal 50 MB · Semua ekstensi didukung</span>
+        </div>
+
+        <div class="field">
+          <label for="file-key">Kunci Rahasia (Key)</label>
+          <div class="key-input-wrap">
+            <input type="password" id="file-key" placeholder="Masukkan kunci untuk enkripsi/dekripsi file" autocomplete="off" />
+            <button type="button" class="btn-ghost" id="toggle-file-key" title="Tampilkan / sembunyikan kunci">👁️</button>
+            <button type="button" class="btn-ghost" id="gen-file-key" title="Buat kunci acak">🎲 Acak</button>
+          </div>
+          <small class="hint">Gunakan kunci yang <strong>sama persis</strong> saat mengenkripsi dan mendekripsi file.</small>
+        </div>
+
+        <div id="dropzone" class="dropzone" tabindex="0">
+          <input type="file" id="file-input" hidden />
+          <div class="drop-icon">📂</div>
+          <p class="drop-title">Tarik &amp; lepas file di sini, atau <span class="link-like">pilih dari komputer</span></p>
+          <p class="drop-sub">Mendukung gambar (.png, .jpg), dokumen (.pdf, .docx, .txt), audio (.mp3), video (.mp4), dan file hasil enkripsi (.enc)</p>
+          <div id="file-selected-info" class="file-chip hidden"></div>
+        </div>
+
+        <!-- Preview gambar jika file input adalah gambar -->
+        <div id="input-image-preview-wrap" class="preview-box hidden">
+          <span class="preview-label">Preview Gambar Input:</span>
+          <img id="input-image-preview" alt="Preview gambar input" />
+        </div>
+
+        <div class="action-bar">
+          <button type="button" class="btn-primary" id="btn-process-file">⚡ Proses Enkripsi File</button>
+          <button type="button" class="btn-secondary" id="btn-clear-file">🗑️ Reset</button>
+        </div>
+
+        <div id="file-alert" class="alert hidden"></div>
+      </div>
+
+      <!-- Hasil Proses File -->
+      <div id="file-result-box" class="extra-section hidden">
+        <div class="card result-highlight">
+          <div class="result-top">
+            <div>
+              <h3 id="file-result-title">✅ File Berhasil Diproses</h3>
+              <p class="muted" id="file-result-subtitle">-</p>
+            </div>
+            <button type="button" class="btn-success" id="btn-download-file">⬇️ Unduh File Hasil</button>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-card">
+              <span class="metric-label">Ukuran Input → Output</span>
+              <strong class="metric-val" id="m-file-size">-</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Waktu Proses</span>
+              <strong class="metric-val" id="m-file-time">-</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Entropi Input → Output</span>
+              <strong class="metric-val" id="m-file-entropy">-</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Status Integritas</span>
+              <strong class="metric-val">Lossless (1:1 Byte)</strong>
+            </div>
+          </div>
+
+          <div class="hash-compare">
+            <div>
+              <span class="metric-label">SHA-256 File Input</span>
+              <code class="metric-hash" id="m-file-hash-in">-</code>
+            </div>
+            <div>
+              <span class="metric-label">SHA-256 File Output</span>
+              <code class="metric-hash" id="m-file-hash-out">-</code>
+            </div>
+          </div>
+
+          <!-- Preview gambar hasil dekripsi -->
+          <div id="output-image-preview-wrap" class="preview-box hidden">
+            <span class="preview-label">Preview Gambar Hasil Dekripsi (Berhasil Pulih):</span>
+            <img id="output-image-preview" alt="Preview gambar hasil dekripsi" />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title-row">
+            <h3>🔍 Perubahan 16 Byte Pertama (Header File)</h3>
+            <span class="badge">Bukti perubahan byte secara langsung</span>
+          </div>
+          <div class="table-wrap">
+            <table class="steps-table">
+              <thead>
+                <tr>
+                  <th>i</th>
+                  <th>Byte Input</th>
+                  <th>Key (Char)</th>
+                  <th>Byte Key</th>
+                  <th>Rumus Modulo 256</th>
+                  <th>Byte Hasil</th>
+                  <th>Hex Hasil</th>
+                </tr>
+              </thead>
+              <tbody id="file-steps-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CARA KERJA -->
+    <section id="tab-guide" class="tab-panel">
+      <div class="card prose">
+        <h2>📘 Cara Kerja Extended Vigenère Cipher (256-Byte)</h2>
+        <p>
+          <strong>Extended Vigenère Cipher</strong> merupakan pengembangan dari algoritma klasik Vigenère Cipher.
+          Jika Vigenère klasik hanya mengenkripsi 26 huruf alfabet (<code>A–Z</code> dengan <code>mod 26</code>),
+          maka versi <em>Extended</em> bekerja langsung pada level <strong>byte (0 sampai 255)</strong> menggunakan
+          <strong>modulo 256</strong>.
+        </p>
+
+        <div class="guide-grid">
+          <div class="guide-box">
+            <h3>1. Rumus Enkripsi</h3>
+            <p class="formula-big">C<sub>i</sub> = (P<sub>i</sub> + K<sub>i mod m</sub>) mod 256</p>
+            <p class="muted">Setiap byte data asli (<code>P<sub>i</sub></code>) dijumlahkan dengan byte kunci yang berulang (<code>K</code>), lalu diambil sisa bagi 256.</p>
+          </div>
+          <div class="guide-box">
+            <h3>2. Rumus Dekripsi</h3>
+            <p class="formula-big">P<sub>i</sub> = (C<sub>i</sub> - K<sub>i mod m</sub>) mod 256</p>
+            <p class="muted">Setiap byte terenkripsi (<code>C<sub>i</sub></code>) dikurangi dengan byte kunci yang sama persis, lalu dimodulo 256 untuk mengembalikan byte asli.</p>
+          </div>
+        </div>
+
+        <h3>3. Contoh Perhitungan Sederhana</h3>
+        <p>Misalkan Plaintext = <code>"HI"</code> dan Kunci = <code>"K"</code>:</p>
+        <ul>
+          <li><code>'H'</code> memiliki nilai ASCII <strong>72</strong>, dan kunci <code>'K'</code> bernilai <strong>75</strong>.</li>
+          <li><strong>Enkripsi byte ke-0:</strong> <code>(72 + 75) mod 256 = 147</code> (Hex: <code>0x93</code>).</li>
+          <li><strong>Dekripsi byte ke-0:</strong> <code>(147 - 75) mod 256 = 72</code> → kembali menjadi <code>'H'</code>.</li>
+        </ul>
+
+        <h3>4. Kenapa Bisa Mengenkripsi Gambar, PDF, Audio, dan Video?</h3>
+        <p>
+          Semua file digital di komputer tersimpan sebagai deretan angka <strong>byte (0–255)</strong>.
+          Karena algoritma ini beroperasi di ruang <code>0–255</code>, struktur header dan isi file (misalnya header PNG <code>89 50 4E 47</code>) ikut bergeser sehingga file tidak bisa dibuka tanpa kunci yang benar. Saat didekripsi dengan kunci yang tepat, setiap byte kembali 100% identik (bisa dibuktikan dengan nilai <strong>SHA-256</strong> yang sama persis).
+        </p>
+
+        <h3>5. Kelebihan &amp; Keterbatasan (Untuk Tanya-Jawab Presentasi)</h3>
+        <ul>
+          <li><strong>Kelebihan:</strong> Ringan, sangat cepat (kompleksitas waktu <code>O(n)</code>), ukuran file hasil sama persis dengan aslinya (<em>lossless</em>), mendukung semua karakter UTF-8 dan semua jenis file biner, serta mudah dipahami dan diimplementasikan dari nol tanpa library kriptografi.</li>
+          <li><strong>Keterbatasan:</strong> Termasuk kriptografi simetris polialfabetik; jika kunci terlalu pendek dan berulang pada teks panjang, secara teori rentan terhadap analisis frekuensi (metode Kasiski / Index of Coincidence). Solusi praktisnya adalah menggunakan kunci yang panjang, acak, dan unik.</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer class="footer">
+      Tugas Besar Kriptografi · Implementasi Murni Python (Extended Vigenère 256-Byte) + Flask
+    </footer>
+  </div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

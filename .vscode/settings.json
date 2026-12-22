@@ -1,0 +1,7 @@
+{
+  "python.defaultInterpreterPath": "C:\\Users\\ASUS TUF GAMING A15\\miniconda3\\python.exe",
+  "code-runner.runInTerminal": true,
+  "code-runner.executorMap": {
+    "python": "& \"C:\\Users\\ASUS TUF GAMING A15\\miniconda3\\python.exe\" -u"
+  }
+}
