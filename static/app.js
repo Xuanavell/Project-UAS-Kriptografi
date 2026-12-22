@@ -311,12 +311,12 @@ const textFormat = $("#text-format");
 const textFormatWrap = $("#text-format-wrap");
 const textKeyHint = $("#text-key-hint");
 const textAlert = $("#text-alert");
-const btnProcessText = $("#btn-process-text");
-const processTextLabel = $("#process-text-label");
+const btnEncryptText = $("#btn-encrypt-text");
+const btnDecryptText = $("#btn-decrypt-text");
+const btnCopyPlain = $("#btn-copy-plain");
+const copyPlainLabel = $("#copy-plain-label");
 const btnCopyText = $("#btn-copy-text");
 const copyTextLabel = $("#copy-text-label");
-const btnSwapText = $("#btn-swap-text");
-const swapTextLabel = $("#swap-text-label");
 
 const VARIANT_NAMES = {
   standard: "Vigenere Standar (Mod 26)",
@@ -343,6 +343,20 @@ function getHillMatrix() {
   ];
 }
 
+function setActiveTextMode(mode) {
+  textMode = mode;
+  $$("#text-mode-group .seg-btn").forEach((b) =>
+    b.classList.toggle("active", b.dataset.mode === mode)
+  );
+}
+
+function syncTextCounters() {
+  $("#text-input-count").textContent = `${textInput.value.length} karakter`;
+  $("#text-output-count").textContent = `${textOutput.value.length} karakter`;
+  btnCopyPlain.disabled = !textInput.value;
+  btnCopyText.disabled = !textOutput.value;
+}
+
 $("#btn-hill-preset").addEventListener("click", () => {
   $("#hill-k00").value = 2;
   $("#hill-k01").value = 1;
@@ -351,7 +365,6 @@ $("#btn-hill-preset").addEventListener("click", () => {
 });
 
 function updateTextModeUI() {
-  const isEnc = textMode === "encrypt";
   const mod26 = isMod26Variant();
   const hill = isHillVariant();
 
@@ -360,44 +373,37 @@ function updateTextModeUI() {
   hillMatrixField.classList.toggle("hidden", !hill);
 
   if (hill) {
-    $("#text-input-label").textContent = isEnc ? "Plaintext (Huruf A–Z)" : "Ciphertext (Huruf A–Z)";
-    $("#text-output-label").textContent = isEnc ? "Ciphertext (Huruf A–Z)" : "Plaintext (Hasil Dekripsi)";
-    textInput.placeholder = isEnc
-      ? "Ketik teks huruf A–Z (contoh: SHOFIANURULHUSN)..."
-      : "Tempelkan ciphertext huruf A–Z (contoh: RBHNQIUJCNDUGGXY)...";
+    $("#text-input-label").textContent = "Plaintext (Huruf A–Z)";
+    $("#text-output-label").textContent = "Ciphertext (Huruf A–Z)";
+    textInput.placeholder = "Ketik plaintext di sini untuk dienkripsi (contoh: SHOFIANURULHUSN)...";
+    textOutput.placeholder = "Ketik ciphertext di sini untuk didekripsi (contoh: RBHNQIUJCNDUGGXY)...";
   } else if (mod26) {
-    $("#text-input-label").textContent = isEnc ? "Plaintext (Huruf A–Z)" : "Ciphertext (Huruf A–Z)";
-    $("#text-output-label").textContent = isEnc ? "Ciphertext (Huruf A–Z)" : "Plaintext (Hasil Dekripsi)";
-    textInput.placeholder = isEnc
-      ? "Ketik teks huruf A–Z (contoh: KRIPTOGRAFI)..."
-      : "Tempelkan ciphertext huruf A–Z (contoh: ULVRBYAECNS)...";
+    $("#text-input-label").textContent = "Plaintext (Huruf A–Z)";
+    $("#text-output-label").textContent = "Ciphertext (Huruf A–Z)";
+    textInput.placeholder = "Ketik plaintext di sini untuk dienkripsi (contoh: KRIPTOGRAFI)...";
+    textOutput.placeholder = "Ketik ciphertext di sini untuk didekripsi (contoh: ULVRBYAECNS)...";
     textKey.placeholder = "Masukkan kunci huruf A–Z (contoh: KUNCI)";
     textKeyHint.textContent =
       "Mode Mod 26 menggunakan huruf A–Z (spasi diabaikan). Pilih Extended Mod 256 untuk angka dan simbol.";
   } else {
-    $("#text-input-label").textContent = isEnc
-      ? "Plaintext (Teks Asli)"
-      : `Ciphertext (${textFormat.value.toUpperCase()})`;
-    $("#text-output-label").textContent = isEnc
-      ? `Ciphertext (${textFormat.value.toUpperCase()})`
-      : "Plaintext (Hasil Dekripsi)";
-    textInput.placeholder = isEnc
-      ? "Ketik teks apa saja (huruf, angka, simbol, UTF-8)..."
-      : `Tempelkan ciphertext format ${textFormat.value.toUpperCase()} di sini...`;
+    $("#text-input-label").textContent = "Plaintext (Teks Asli)";
+    $("#text-output-label").textContent = `Ciphertext (${textFormat.value.toUpperCase()})`;
+    textInput.placeholder = "Ketik plaintext apa saja (huruf, angka, simbol, UTF-8)...";
+    textOutput.placeholder = `Ketik atau tempelkan ciphertext (${textFormat.value.toUpperCase()}) untuk didekripsi...`;
     textKey.placeholder = "Masukkan kunci (contoh: KRIPTO2026)";
     textKeyHint.textContent = "Mode Mod 256 mendukung semua huruf, angka, spasi, dan simbol (UTF-8).";
   }
-
-  processTextLabel.textContent = isEnc ? "Proses Enkripsi" : "Proses Dekripsi";
-  swapTextLabel.textContent = isEnc ? "Uji Dekripsi" : "Uji Enkripsi";
 }
 
 $$("#text-mode-group .seg-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
-    textMode = btn.dataset.mode;
-    $$("#text-mode-group .seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
-    updateTextModeUI();
+    setActiveTextMode(btn.dataset.mode);
     hideAlert(textAlert);
+    if (textMode === "encrypt") {
+      textInput.focus();
+    } else {
+      textOutput.focus();
+    }
   });
 });
 
@@ -409,7 +415,13 @@ textVariant.addEventListener("change", () => {
 textFormat.addEventListener("change", updateTextModeUI);
 
 textInput.addEventListener("input", () => {
-  $("#text-input-count").textContent = `${textInput.value.length} karakter`;
+  setActiveTextMode("encrypt");
+  syncTextCounters();
+});
+
+textOutput.addEventListener("input", () => {
+  setActiveTextMode("decrypt");
+  syncTextCounters();
 });
 
 $("#gen-text-key").addEventListener("click", () => {
@@ -420,10 +432,7 @@ $("#gen-text-key").addEventListener("click", () => {
 });
 
 $("#btn-sample-text").addEventListener("click", () => {
-  textMode = "encrypt";
-  $$("#text-mode-group .seg-btn").forEach((b) =>
-    b.classList.toggle("active", b.dataset.mode === "encrypt")
-  );
+  setActiveTextMode("encrypt");
   updateTextModeUI();
 
   const v = textVariant.value;
@@ -447,23 +456,34 @@ $("#btn-sample-text").addEventListener("click", () => {
     textInput.value = "Halo! Uji coba Extended Vigenere Cipher 256-Byte (angka 123 & simbol @#).";
   }
 
+  textOutput.value = "";
   textKey.type = "text";
   syncTextEye();
-  $("#text-input-count").textContent = `${textInput.value.length} karakter`;
+  syncTextCounters();
   hideAlert(textAlert);
 });
 
 $("#btn-clear-text").addEventListener("click", () => {
   textInput.value = "";
   textOutput.value = "";
-  $("#text-input-count").textContent = "0 karakter";
+  syncTextCounters();
   $("#text-result-extra").classList.add("hidden");
   $("#text-align-card").classList.add("hidden");
-  btnCopyText.disabled = true;
-  btnSwapText.disabled = true;
   lastHistograms.textIn = null;
   lastHistograms.textOut = null;
   hideAlert(textAlert);
+});
+
+btnCopyPlain.addEventListener("click", async () => {
+  if (!textInput.value) return;
+  try {
+    await navigator.clipboard.writeText(textInput.value);
+    copyPlainLabel.textContent = "Tersalin";
+    setTimeout(() => (copyPlainLabel.textContent = "Salin"), 1400);
+  } catch {
+    textInput.select();
+    document.execCommand("copy");
+  }
 });
 
 btnCopyText.addEventListener("click", async () => {
@@ -478,37 +498,30 @@ btnCopyText.addEventListener("click", async () => {
   }
 });
 
-btnSwapText.addEventListener("click", () => {
-  if (!textOutput.value) return;
-  textInput.value = textOutput.value;
-  textOutput.value = "";
-  $("#text-input-count").textContent = `${textInput.value.length} karakter`;
-  textMode = textMode === "encrypt" ? "decrypt" : "encrypt";
-  $$("#text-mode-group .seg-btn").forEach((b) =>
-    b.classList.toggle("active", b.dataset.mode === textMode)
-  );
-  updateTextModeUI();
-  btnCopyText.disabled = true;
-  btnSwapText.disabled = true;
-  hideAlert(textAlert);
-});
-
 function spaceChars(str, maxLen = 40) {
   const sliced = str.length > maxLen ? str.slice(0, maxLen) : str;
   const suffix = str.length > maxLen ? " ..." : "";
   return sliced.split("").join(" ") + suffix;
 }
 
-btnProcessText.addEventListener("click", async () => {
+async function runTextCrypto(mode) {
   hideAlert(textAlert);
-  const text = textInput.value;
+  setActiveTextMode(mode);
+
+  const isEnc = mode === "encrypt";
+  const text = isEnc ? textInput.value : textOutput.value;
   const key = textKey.value;
   const variant = textVariant.value;
   const format = textFormat.value;
   const hill = variant === "hill2x2";
 
   if (!text) {
-    showAlert(textAlert, "Teks input tidak boleh kosong.");
+    showAlert(
+      textAlert,
+      isEnc
+        ? "Kotak Plaintext (kiri) masih kosong. Ketik teks yang ingin dienkripsi."
+        : "Kotak Ciphertext (kanan) masih kosong. Ketik atau tempelkan ciphertext yang ingin didekripsi."
+    );
     return;
   }
   if (!hill && !key) {
@@ -517,10 +530,11 @@ btnProcessText.addEventListener("click", async () => {
   }
 
   const bodyPayload = hill
-    ? { mode: textMode, variant, text, matrix: getHillMatrix() }
-    : { mode: textMode, variant, text, key, format };
+    ? { mode, variant, text, matrix: getHillMatrix() }
+    : { mode, variant, text, key, format };
 
-  btnProcessText.disabled = true;
+  btnEncryptText.disabled = true;
+  btnDecryptText.disabled = true;
   try {
     const res = await fetch("/api/text/process", {
       method: "POST",
@@ -533,9 +547,12 @@ btnProcessText.addEventListener("click", async () => {
       return;
     }
 
-    textOutput.value = data.output;
-    btnCopyText.disabled = false;
-    btnSwapText.disabled = false;
+    if (isEnc) {
+      textOutput.value = data.output;
+    } else {
+      textInput.value = data.output;
+    }
+    syncTextCounters();
 
     const is26 = data.modulus === 26;
 
@@ -598,8 +615,8 @@ btnProcessText.addEventListener("click", async () => {
         )
         .join("");
     } else if (is26) {
-      const inLabel = textMode === "encrypt" ? "Plainteks " : "Cipherteks";
-      const outLabel = textMode === "encrypt" ? "Cipherteks" : "Plainteks ";
+      const inLabel = isEnc ? "Plainteks " : "Cipherteks";
+      const outLabel = isEnc ? "Cipherteks" : "Plainteks ";
       $("#text-align-title").textContent = "Penyelarasan Huruf & Kunci (Mod 26)";
       $("#text-align-badge").textContent = VARIANT_NAMES[variant] || "Mod 26";
       $("#text-align-pre").textContent =
@@ -689,8 +706,8 @@ btnProcessText.addEventListener("click", async () => {
 
     const preview = text.length > 26 ? text.slice(0, 26) + "..." : text;
     const modeLabel = is26
-      ? `${textMode === "encrypt" ? "Enkripsi" : "Dekripsi"} (${VARIANT_NAMES[variant]})`
-      : `${textMode === "encrypt" ? "Enkripsi" : "Dekripsi"} (Mod 256 · ${format.toUpperCase()})`;
+      ? `${isEnc ? "Enkripsi" : "Dekripsi"} (${VARIANT_NAMES[variant]})`
+      : `${isEnc ? "Enkripsi" : "Dekripsi"} (Mod 256 · ${format.toUpperCase()})`;
 
     addHistoryRecord({
       feature: "Teks",
@@ -704,19 +721,24 @@ btnProcessText.addEventListener("click", async () => {
 
     showAlert(
       textAlert,
-      textMode === "encrypt"
-        ? "Enkripsi teks berhasil. Klik 'Uji Dekripsi' untuk memverifikasi hasil kembali ke teks asli."
-        : "Dekripsi teks berhasil. Plaintext asli telah dikembalikan.",
+      isEnc
+        ? "Enkripsi berhasil. Hasil muncul di kotak Ciphertext (kanan) — kamu bisa langsung klik 'Dekripsi' untuk menguji balik."
+        : "Dekripsi berhasil. Plaintext asli ditampilkan di kotak Plaintext (kiri).",
       "success"
     );
   } catch (err) {
     showAlert(textAlert, "Gagal terhubung ke server Flask. Pastikan server sedang berjalan.");
   } finally {
-    btnProcessText.disabled = false;
+    btnEncryptText.disabled = false;
+    btnDecryptText.disabled = false;
   }
-});
+}
+
+btnEncryptText.addEventListener("click", () => runTextCrypto("encrypt"));
+btnDecryptText.addEventListener("click", () => runTextCrypto("decrypt"));
 
 updateTextModeUI();
+syncTextCounters();
 
 // ==========================================
 // 5. TAB 2: FILE & MEDIA
