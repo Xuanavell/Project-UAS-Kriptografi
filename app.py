@@ -1,5 +1,5 @@
 """
-Aplikasi Web Kriptografi - Extended Vigenère Cipher (256-Byte)
+Aplikasi Web Kriptografi - Extended Vigenère Cipher (256-Byte) & Steganografi LSB
 Backend menggunakan Python Flask.
 """
 
@@ -12,7 +12,10 @@ import time
 from flask import Flask, Response, jsonify, render_template, request
 from werkzeug.utils import secure_filename
 
+from crypto.stego_lsb import embed_message, extract_message
+from crypto.vigenere26 import process_vigenere26
 from crypto.vigenere256 import (
+    byte_histogram,
     compute_metrics,
     decrypt_bytes,
     decrypt_text,
@@ -22,7 +25,7 @@ from crypto.vigenere256 import (
 )
 
 app = Flask(__name__)
-# Batas ukuran upload file: 50 MB (cukup untuk dokumen, gambar, audio, maupun video pendek)
+# Batas ukuran upload file: 50 MB
 app.config["MAX_CONTENT_LENGTH"] = 50 * 1024 * 1024
 
 
@@ -36,6 +39,13 @@ def _build_output_filename(original_name: str, mode: str) -> str:
     return f"decrypted_{safe_name}"
 
 
+def _build_stego_filename(original_name: str) -> str:
+    """Menentukan nama file PNG hasil penyisipan steganografi."""
+    safe_name = secure_filename(original_name) or "gambar"
+    stem, _ext = os.path.splitext(safe_name)
+    return f"stego_{stem or 'gambar'}.png"
+
+
 @app.route("/")
 def index():
     return render_template("index.html")
@@ -45,6 +55,7 @@ def index():
 def api_text_process():
     payload = request.get_json(silent=True) or {}
     mode = str(payload.get("mode", "encrypt")).lower().strip()
+    variant = str(payload.get("variant", "extended256")).lower().strip()
     text = str(payload.get("text", ""))
     key = str(payload.get("key", ""))
     fmt = str(payload.get("format", "base64")).lower().strip()
@@ -57,12 +68,42 @@ def api_text_process():
         return jsonify({"error": "Mode harus 'encrypt' atau 'decrypt'."}), 400
 
     start = time.perf_counter()
+
+    # Varian Klasik Modulo 26 (sesuai PPT Pertemuan 2: Standar, Auto-Key, Beaufort)
+    if variant in ("standard", "autokey", "beaufort"):
+        try:
+            res26 = process_vigenere26(text, key, mode=mode, variant=variant, max_rows=26)
+        except ValueError as err:
+            return jsonify({"error": str(err)}), 400
+
+        elapsed_ms = round((time.perf_counter() - start) * 1000, 3)
+        return jsonify(
+            {
+                "mode": mode,
+                "variant": variant,
+                "modulus": 26,
+                "format": "alpha",
+                "output": res26["output"],
+                "cleaned_input": res26["cleaned_input"],
+                "effective_key": res26["effective_key"],
+                "elapsed_ms": elapsed_ms,
+                "input_metrics": res26["input_metrics"],
+                "output_metrics": res26["output_metrics"],
+                "input_histogram": res26["input_histogram"],
+                "output_histogram": res26["output_histogram"],
+                "steps": res26["steps"],
+                "total_bytes": res26["total_chars"],
+            }
+        )
+
+    if variant != "extended256":
+        return jsonify({"error": "Varian algoritma tidak dikenal."}), 400
+
+    # Varian Extended Vigenère Modulo 256 (semua karakter UTF-8)
     try:
         if mode == "encrypt":
             output_text, raw_output = encrypt_text(text, key, output_format=fmt)
             raw_input = text.encode("utf-8")
-            alt_hex = raw_output.hex().upper()
-            alt_b64 = base64.b64encode(raw_output).decode("ascii")
         else:
             output_text, raw_output = decrypt_text(text, key, input_format=fmt)
             cleaned = "".join(text.split())
@@ -71,8 +112,6 @@ def api_text_process():
                 if fmt == "hex"
                 else base64.b64decode(cleaned, validate=True)
             )
-            alt_hex = raw_output.hex().upper()
-            alt_b64 = base64.b64encode(raw_output).decode("ascii")
     except ValueError as err:
         return jsonify({"error": str(err)}), 400
 
@@ -81,13 +120,15 @@ def api_text_process():
     return jsonify(
         {
             "mode": mode,
+            "variant": "extended256",
+            "modulus": 256,
             "format": fmt,
             "output": output_text,
-            "alt_hex": alt_hex[:512] + ("..." if len(alt_hex) > 512 else ""),
-            "alt_base64": alt_b64[:512] + ("..." if len(alt_b64) > 512 else ""),
             "elapsed_ms": elapsed_ms,
             "input_metrics": compute_metrics(raw_input),
             "output_metrics": compute_metrics(raw_output),
+            "input_histogram": byte_histogram(raw_input, bins=32),
+            "output_histogram": byte_histogram(raw_output, bins=32),
             "steps": trace_steps(raw_input, key, mode=mode, max_rows=24),
             "total_bytes": len(raw_input),
         }
@@ -130,6 +171,8 @@ def api_file_process():
         "elapsed_ms": elapsed_ms,
         "input_metrics": compute_metrics(raw_input),
         "output_metrics": compute_metrics(raw_output),
+        "input_histogram": byte_histogram(raw_input, bins=32),
+        "output_histogram": byte_histogram(raw_output, bins=32),
         "steps": trace_steps(raw_input, key, mode=mode, max_rows=16),
     }
     meta_b64 = base64.b64encode(json.dumps(meta).encode("utf-8")).decode("ascii")
@@ -138,6 +181,81 @@ def api_file_process():
     response.headers["Content-Disposition"] = f'attachment; filename="{output_filename}"'
     response.headers["X-Crypto-Meta"] = meta_b64
     return response
+
+
+@app.route("/api/stego/embed", methods=["POST"])
+def api_stego_embed():
+    uploaded = request.files.get("image")
+    message = str(request.form.get("message", ""))
+    key = str(request.form.get("key", ""))
+
+    if uploaded is None or not uploaded.filename:
+        return jsonify({"error": "Silakan pilih gambar cover terlebih dahulu."}), 400
+    if not message:
+        return jsonify({"error": "Pesan rahasia tidak boleh kosong."}), 400
+    if not key:
+        return jsonify({"error": "Kunci (key) tidak boleh kosong."}), 400
+
+    raw_image = uploaded.read()
+    if not raw_image:
+        return jsonify({"error": "File gambar kosong."}), 400
+
+    start = time.perf_counter()
+    try:
+        png_bytes, stego_meta = embed_message(raw_image, message, key)
+    except ValueError as err:
+        return jsonify({"error": str(err)}), 400
+
+    elapsed_ms = round((time.perf_counter() - start) * 1000, 3)
+    output_filename = _build_stego_filename(uploaded.filename)
+
+    meta = {
+        "input_filename": uploaded.filename,
+        "output_filename": output_filename,
+        "elapsed_ms": elapsed_ms,
+        "input_size": len(raw_image),
+        "output_size": len(png_bytes),
+        "output_sha256": compute_metrics(png_bytes)["sha256"],
+        **stego_meta,
+    }
+    meta_b64 = base64.b64encode(json.dumps(meta).encode("utf-8")).decode("ascii")
+
+    response = Response(png_bytes, mimetype="image/png")
+    response.headers["Content-Disposition"] = f'attachment; filename="{output_filename}"'
+    response.headers["X-Stego-Meta"] = meta_b64
+    return response
+
+
+@app.route("/api/stego/extract", methods=["POST"])
+def api_stego_extract():
+    uploaded = request.files.get("image")
+    key = str(request.form.get("key", ""))
+
+    if uploaded is None or not uploaded.filename:
+        return jsonify({"error": "Silakan pilih gambar PNG steganografi terlebih dahulu."}), 400
+    if not key:
+        return jsonify({"error": "Kunci (key) tidak boleh kosong."}), 400
+
+    raw_image = uploaded.read()
+    if not raw_image:
+        return jsonify({"error": "File gambar kosong."}), 400
+
+    start = time.perf_counter()
+    try:
+        message, stego_meta = extract_message(raw_image, key)
+    except ValueError as err:
+        return jsonify({"error": str(err)}), 400
+
+    elapsed_ms = round((time.perf_counter() - start) * 1000, 3)
+    return jsonify(
+        {
+            "filename": uploaded.filename,
+            "message": message,
+            "elapsed_ms": elapsed_ms,
+            "image_sha256": compute_metrics(raw_image)["sha256"],
+            **stego_meta,
+        }
+    )
 
 
 @app.errorhandler(413)

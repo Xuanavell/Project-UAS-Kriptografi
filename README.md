@@ -1,23 +1,27 @@
-# VigCrypt 256 — Aplikasi Kriptografi Extended Vigenère Cipher (256-Byte)
+# VigCrypt 256 — Aplikasi Kriptografi Extended Vigenère (256-Byte) & Steganografi LSB
 
-Aplikasi web lokal berbasis **Python + Flask** untuk melakukan **enkripsi dan dekripsi teks maupun semua jenis file/media** (gambar, PDF, dokumen, audio, video, dll.) menggunakan algoritma **Extended Vigenère Cipher (Modulo 256)** yang diimplementasikan **murni dari nol** tanpa library kriptografi eksternal.
+Aplikasi web lokal berbasis **Python + Flask** untuk **enkripsi/dekripsi teks, semua jenis file/media, analisis histogram distribusi byte, steganografi gambar LSB, serta pencatatan riwayat dan ekspor laporan pengujian**. Seluruh algoritma inti diimplementasikan **murni dari nol** tanpa library kriptografi eksternal.
 
 ---
 
 ## Fitur Utama
 
-1. **Enkripsi & Dekripsi Teks**
-   - Mendukung semua karakter UTF-8 (huruf, angka, tanda baca, spasi, hingga emoji).
-   - Output ciphertext tersedia dalam format **Base64** dan **Hexadecimal (HEX)**.
-   - Tombol **Uji Balik** untuk memverifikasi enkripsi → dekripsi secara instan.
-   - **Visualisasi Langkah Perhitungan Per-Byte**: menampilkan tabel lengkap `index`, byte input, byte kunci, rumus `(P ± K) mod 256`, dan byte hasil—sangat membantu saat presentasi di depan dosen.
-2. **Enkripsi & Dekripsi File (Semua Media)**
-   - Mendukung *drag-and-drop* untuk berbagai media: `.png`, `.jpg`, `.pdf`, `.docx`, `.txt`, `.mp3`, `.mp4`, `.zip`, dll. (hingga 50 MB).
-   - **Preview Gambar Otomatis** sebelum enkripsi dan setelah berhasil didekripsi.
-   - Penamaan otomatis: file terenkripsi diberi ekstensi `.enc`, lalu saat didekripsi otomatis dikembalikan ke nama dan ekstensi aslinya.
-   - **Bukti Integritas (SHA-256 & Entropi Shannon)** serta perbandingan **16 byte header file** sebelum dan sesudah enkripsi.
-3. **Halaman Panduan Algoritma**
-   - Ringkasan rumus, contoh perhitungan manual, dan poin kelebihan/keterbatasan langsung di dalam aplikasi.
+1. **Enkripsi & Dekripsi Teks (Mod 26 & Mod 256)**
+   - **Vigenère Standar (`mod 26`, A–Z)** — persis sesuai materi Pertemuan 2 (contoh: `KRIPTOGRAFI` + `KUNCI` → `ULVRBYAECNS`), dilengkapi kotak penyelarasan huruf & kunci serta histogram huruf `A–Z`.
+   - **Auto-Key Vigenère (`mod 26`)** — kunci awal disambung dengan plainteks agar tidak berulang periodik.
+   - **Beaufort Cipher (`mod 26`)** — bersifat *self-reciprocal* (`C = (K - P) mod 26`).
+   - **Extended Vigenère (`mod 256`)** — mendukung seluruh karakter UTF-8 (angka, spasi, simbol) dengan output **Base64** dan **Hexadecimal**, histogram byte `0–255`, dan tabel perhitungan per byte.
+2. **Enkripsi & Dekripsi File & Media**
+   - Mendukung *drag-and-drop* untuk berbagai media: `.png`, `.jpg`, `.pdf`, `.docx`, `.txt`, `.mp3`, `.mp4`, `.zip`, dll. (maksimal 50 MB).
+   - Preview gambar otomatis sebelum enkripsi dan sesudah dekripsi, penamaan `.enc` otomatis, perbandingan **SHA-256**, **Entropi Shannon**, **Histogram Byte**, dan perubahan **16 byte header file**.
+3. **Steganografi Gambar (LSB + Extended Vigenère)**
+   - Pesan rahasia dienkripsi terlebih dahulu dengan **Extended Vigenère 256-Byte**, lalu bit-nya disisipkan ke bit paling belakang (**LSB**) dari kanal warna RGB gambar.
+   - Output disimpan sebagai **PNG (lossless)** dengan perbandingan preview gambar asli vs gambar stego serta pengukuran kualitas **PSNR (dB)** dan kapasitas terpakai.
+   - Dilengkapi tombol **Uji Ekstrak** untuk demo 1-klik.
+4. **Riwayat Pengujian & Ekspor Laporan**
+   - Mencatat otomatis seluruh percobaan (Teks, File, Steganografi) di browser dan dapat diekspor sebagai **Laporan Teks (`.txt`)** atau **Tabel Excel (`.csv`)**.
+5. **UI Minimalis Biru Langit (Mode Terang & Gelap)**
+   - Tampilan bersih berbasis palet biru langit, 2 mode tampilan (**Terang & Gelap**), serta 100% ikon vektor SVG (tanpa emoji, bekerja penuh secara offline).
 
 ---
 
@@ -25,63 +29,60 @@ Aplikasi web lokal berbasis **Python + Flask** untuk melakukan **enkripsi dan de
 
 ```text
 PROJECT UAS/
-├── app.py                     # Server web Flask & endpoint API
+├── app.py                     # Server web Flask & endpoint API (Teks, File, Stego)
 ├── crypto/
 │   ├── __init__.py
-│   └── vigenere256.py         # Implementasi inti Extended Vigenère 256-Byte (dari nol)
+│   ├── vigenere26.py          # Vigenère Standar, Auto-Key & Beaufort (Mod 26, A-Z)
+│   ├── vigenere256.py         # Extended Vigenère 256-Byte, Entropi, SHA-256, Histogram
+│   └── stego_lsb.py           # Steganografi LSB RGB + MSE & PSNR
 ├── templates/
-│   └── index.html             # Antarmuka web (Teks, File, dan Panduan)
+│   └── index.html             # Antarmuka web 5 tab
 ├── static/
-│   ├── style.css              # Tampilan antarmuka modern
-│   └── app.js                 # Logika interaktif frontend
+│   ├── style.css              # Tema minimalis biru langit (Light & Dark)
+│   └── app.js                 # Grafik histogram canvas, steganografi, riwayat & ekspor
 ├── tests/
-│   └── test_vigenere256.py    # Pengujian otomatis algoritma & API Flask
-├── requirements.txt           # Daftar dependensi (Flask)
+│   └── test_vigenere256.py    # Pengujian otomatis algoritma, stego & API Flask
+├── requirements.txt           # Flask & Pillow
 ├── run.bat                    # Launcher 1-klik untuk Windows
 └── README.md                  # Panduan proyek & materi presentasi
 ```
 
 ---
 
-## Cara Menjalankan Aplikasi
+## Cara Menjalankan
 
-### Cara 1 — Klik Dua Kali (Paling Mudah di Windows)
-Cukup klik dua kali file **`run.bat`**. Server Flask akan otomatis berjalan dan browser akan terbuka di `http://127.0.0.1:5000`.
+### Cara 1 — Klik Dua Kali (`run.bat`)
+Klik dua kali file **`run.bat`**. Server akan berjalan dan membuka `http://127.0.0.1:5000` di browser.
 
-### Cara 2 — Lewat Terminal / Anaconda Prompt
+### Cara 2 — Lewat Terminal VS Code
 ```powershell
-pip install -r requirements.txt
 python app.py
 ```
-Lalu buka browser dan kunjungi: **http://127.0.0.1:5000**
+*(Atau jika `python` belum mengarah ke Conda: `& "C:\Users\ASUS TUF GAMING A15\miniconda3\python.exe" app.py`)*
 
-### Menjalankan Pengujian Otomatis (Unit Test)
+Lalu buka browser: **http://127.0.0.1:5000**
+
+### Menjalankan Unit Test
 ```powershell
 python -m unittest discover -s tests -v
 ```
 
 ---
 
-## Ringkasan Materi untuk Presentasi UAS
+## Contekan Materi & Tanya-Jawab Presentasi UAS
 
-### 1. Apa itu Extended Vigenère Cipher (256-Byte)?
-Pengembangan dari Vigenère Cipher klasik. Jika Vigenère klasik hanya mengenkripsi 26 huruf alfabet (`A–Z`, modulo 26), versi *Extended* memproses setiap **byte (0–255)** menggunakan **modulo 256**, sehingga dapat mengenkripsi teks UTF-8 apa pun sekaligus semua file biner (gambar, PDF, audio, video).
-
-### 2. Rumus Inti
+### 1. Extended Vigenère Cipher (256-Byte)
 - **Enkripsi:** `C[i] = (P[i] + K[i mod m]) mod 256`
 - **Dekripsi:** `P[i] = (C[i] - K[i mod m]) mod 256`
+- **Kenapa mod 256 (bukan mod 26)?** Karena mod 26 hanya bisa mengenkripsi huruf `A–Z`. Dengan mod 256, algoritma mengolah nilai byte `0–255` sehingga mendukung semua teks UTF-8 sekaligus semua file biner (gambar, PDF, audio, video) secara *lossless* (ukuran 1:1).
 
-Keterangan:
-- `P[i]` = nilai byte plaintext ke-`i` (`0–255`)
-- `K[i mod m]` = nilai byte kunci yang diulang sepanjang data (`m` = panjang kunci)
-- `C[i]` = nilai byte ciphertext ke-`i` (`0–255`)
+### 2. Grafik Histogram & Entropi Shannon
+- **Cara menjelaskan:** Histogram memperlihatkan sebaran kemunculan byte `0–255`. Sebelum enkripsi grafiknya cenderung menumpuk/berpola, setelah enkripsi batang lebih menyebar rata dan nilai entropi meningkat mendekati `8.0 bit/byte`—menunjukkan data berhasil diacak.
 
-### 3. Pertanyaan yang Sering Ditanyakan Dosen (dan Cara Jawabnya)
-- **Kenapa tidak pakai modulo 26?**
-  Karena modulo 26 hanya bisa mengenkripsi huruf `A–Z` (angka, spasi, simbol, apalagi gambar/PDF akan hilang atau tidak terenkripsi). Dengan modulo 256, semua data digital berbasis byte bisa dienkripsi utuh tanpa kehilangan satu bit pun (*lossless*).
-- **Bagaimana membuktikan file hasil dekripsi tidak rusak?**
-  Bandingkan nilai **SHA-256** file asli sebelum enkripsi dengan nilai **SHA-256** file setelah didekripsi. Keduanya 100% identik dan ukuran byte-nya sama persis.
-- **Apa kelemahan algoritma ini?**
-  Karena kunci diulang secara periodik (*polyalphabetic substitution*), jika kunci sangat pendek pada data teks yang panjang, secara teori rentan terhadap analisis frekuensi (metode Kasiski). Untuk meningkatkan keamanan praktis, pengguna disarankan memakai kunci yang panjang dan acak.
-- **Apakah pakai library kriptografi jadi?**
-  Tidak. Seluruh logika enkripsi dan dekripsi ditulis manual di `crypto/vigenere256.py`; Flask hanya dipakai sebagai antarmuka web lokal.
+### 3. Steganografi LSB + Extended Vigenère
+- **Cara menjelaskan:** Pesan dienkripsi dulu dengan Extended Vigenère agar aman dua lapis (*kriptografi + steganografi*), lalu bit `0` dan `1`-nya disisipkan ke bit paling belakang (*Least Significant Bit*) warna R, G, B pada pixel gambar.
+- **Kenapa gambar tidak berubah secara kasat mata?** Karena hanya bit terakhir yang diubah, nilai warna `0–255` hanya bergeser maksimal `±1`. Kualitas kemiripan dibuktikan lewat **PSNR > 40 dB**.
+- **Kenapa output harus PNG, bukan JPG?** Karena PNG bersifat *lossless* (nilai pixel disimpan persis apa adanya), sedangkan JPG bersifat *lossy* (kompresinya mengubah nilai pixel sehingga bit pesan rahasia akan rusak).
+
+### 4. Bukti Integritas & Laporan Pengujian
+- Keutuhan file setelah dekripsi dibuktikan dengan nilai **SHA-256** file asli dan file hasil dekripsi yang 100% identik, dan seluruh percobaan terekam otomatis di tab **Riwayat** untuk diekspor ke `.txt` / `.csv`.

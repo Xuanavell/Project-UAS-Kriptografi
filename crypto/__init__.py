@@ -1,17 +1,28 @@
+from .hill26 import invert_matrix_2x2_mod26, process_hill2x2
+from .vigenere26 import alpha_histogram, process_vigenere26
 from .vigenere256 import (
-    encrypt_bytes,
-    decrypt_bytes,
-    encrypt_text,
-    decrypt_text,
-    trace_steps,
+    byte_histogram,
     compute_metrics,
+    decrypt_bytes,
+    decrypt_text,
+    encrypt_bytes,
+    encrypt_text,
+    trace_steps,
 )
+from .stego_lsb import embed_message, extract_message
 
 __all__ = [
+    "invert_matrix_2x2_mod26",
+    "process_hill2x2",
+    "alpha_histogram",
+    "process_vigenere26",
     "encrypt_bytes",
     "decrypt_bytes",
     "encrypt_text",
     "decrypt_text",
     "trace_steps",
     "compute_metrics",
+    "byte_histogram",
+    "embed_message",
+    "extract_message",
 ]

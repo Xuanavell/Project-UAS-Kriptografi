@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VigCrypt 256 — Extended Vigenère Cipher</title>
+  <title>VigCrypt 256 — Extended Vigenère &amp; Steganografi LSB</title>
   <script>
     (function () {
       const saved = localStorage.getItem("vigcrypt-theme");
@@ -27,7 +27,7 @@
         </div>
         <div>
           <h1>VigCrypt 256</h1>
-          <p class="subtitle">Extended Vigenère Cipher (256-Byte) — Enkripsi &amp; Dekripsi Teks dan File</p>
+          <p class="subtitle">Vigenère Cipher (Mod 26 &amp; Extended Mod 256) &amp; Steganografi LSB</p>
         </div>
       </div>
 
@@ -69,6 +69,22 @@
         </svg>
         <span>File &amp; Media</span>
       </button>
+      <button class="tab-btn" data-tab="stego" role="tab" aria-selected="false">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+          <circle cx="8.5" cy="8.5" r="1.5"></circle>
+          <polyline points="21 15 16 10 5 21"></polyline>
+        </svg>
+        <span>Steganografi</span>
+      </button>
+      <button class="tab-btn" data-tab="history" role="tab" aria-selected="false">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+        <span>Riwayat</span>
+        <span id="history-count-badge" class="tab-badge hidden">0</span>
+      </button>
       <button class="tab-btn" data-tab="guide" role="tab" aria-selected="false">
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
@@ -78,7 +94,9 @@
       </button>
     </nav>
 
-    <!-- TAB 1: TEKS -->
+    <!-- =====================================================
+         TAB 1: TEKS
+         ===================================================== -->
     <section id="tab-text" class="tab-panel active">
       <div class="card">
         <div class="card-header-row">
@@ -98,19 +116,31 @@
               <span>Dekripsi</span>
             </button>
           </div>
-          <div class="inline-control">
-            <label for="text-format">Format:</label>
-            <select id="text-format">
-              <option value="base64" selected>Base64</option>
-              <option value="hex">Hexadecimal</option>
-            </select>
+
+          <div class="controls-wrap">
+            <div class="inline-control">
+              <label for="text-variant">Varian:</label>
+              <select id="text-variant">
+                <option value="standard" selected>Vigenère Standar (Mod 26 · A–Z)</option>
+                <option value="autokey">Auto-Key Vigenère (Mod 26 · A–Z)</option>
+                <option value="beaufort">Beaufort Cipher (Mod 26 · A–Z)</option>
+                <option value="extended256">Extended Vigenère (Mod 256 · Semua Karakter)</option>
+              </select>
+            </div>
+            <div class="inline-control hidden" id="text-format-wrap">
+              <label for="text-format">Format:</label>
+              <select id="text-format">
+                <option value="base64" selected>Base64</option>
+                <option value="hex">Hexadecimal</option>
+              </select>
+            </div>
           </div>
         </div>
 
         <div class="field">
           <label for="text-key">Kunci Rahasia (Key)</label>
           <div class="key-input-wrap">
-            <input type="password" id="text-key" placeholder="Masukkan kunci (contoh: KRIPTO2026)" autocomplete="off" />
+            <input type="password" id="text-key" placeholder="Masukkan kunci (contoh: KUNCI)" autocomplete="off" />
             <button type="button" class="btn-ghost" id="toggle-text-key" title="Tampilkan atau sembunyikan kunci" aria-label="Tampilkan atau sembunyikan kunci">
               <svg class="icon eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -133,7 +163,7 @@
               <span>Acak</span>
             </button>
           </div>
-          <small class="hint">Mendukung huruf, angka, spasi, dan simbol (UTF-8).</small>
+          <small class="hint" id="text-key-hint">Mode Mod 26 hanya menggunakan huruf A–Z (spasi diabaikan). Pilih Extended Mod 256 untuk angka dan simbol.</small>
         </div>
 
         <div class="io-grid">
@@ -142,12 +172,12 @@
               <label for="text-input" id="text-input-label">Plaintext (Teks Asli)</label>
               <span class="char-counter" id="text-input-count">0 karakter</span>
             </div>
-            <textarea id="text-input" rows="6" placeholder="Ketik teks yang ingin dienkripsi di sini..."></textarea>
+            <textarea id="text-input" rows="5" placeholder="Ketik teks yang ingin dienkripsi di sini..."></textarea>
           </div>
 
           <div class="field">
             <div class="label-row">
-              <label for="text-output" id="text-output-label">Ciphertext (BASE64)</label>
+              <label for="text-output" id="text-output-label">Ciphertext (A–Z)</label>
               <div class="mini-actions">
                 <button type="button" class="btn-mini" id="btn-copy-text" disabled>
                   <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -167,7 +197,7 @@
                 </button>
               </div>
             </div>
-            <textarea id="text-output" rows="6" readonly placeholder="Hasil akan muncul di sini..."></textarea>
+            <textarea id="text-output" rows="5" readonly placeholder="Hasil akan muncul di sini..."></textarea>
           </div>
         </div>
 
@@ -191,8 +221,6 @@
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="3 6 5 6 21 6"></polyline>
               <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-              <path d="M10 11v6"></path>
-              <path d="M14 11v6"></path>
             </svg>
             <span>Bersihkan</span>
           </button>
@@ -201,7 +229,7 @@
         <div id="text-alert" class="alert hidden"></div>
       </div>
 
-      <!-- Statistik & Langkah Teks -->
+      <!-- Statistik, Histogram & Langkah Teks -->
       <div id="text-result-extra" class="extra-section hidden">
         <div class="metrics-grid">
           <div class="metric-card">
@@ -222,6 +250,56 @@
           </div>
         </div>
 
+        <!-- Penyelarasan Mod 26 (seperti Slide Materi) -->
+        <div id="text-align-card" class="card hidden">
+          <div class="card-title-row">
+            <h3 class="section-heading">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="4" y1="6" x2="20" y2="6"></line>
+                <line x1="4" y1="12" x2="20" y2="12"></line>
+                <line x1="4" y1="18" x2="20" y2="18"></line>
+              </svg>
+              <span>Penyelarasan Huruf &amp; Kunci (Mod 26)</span>
+            </h3>
+            <span class="badge" id="text-align-badge">A=0 sampai Z=25</span>
+          </div>
+          <pre class="align-pre" id="text-align-pre"></pre>
+        </div>
+
+        <!-- Histogram Teks -->
+        <div class="card">
+          <div class="card-title-row">
+            <h3 class="section-heading">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="20" x2="18" y2="10"></line>
+                <line x1="12" y1="20" x2="12" y2="4"></line>
+                <line x1="6" y1="20" x2="6" y2="14"></line>
+              </svg>
+              <span id="text-hist-heading">Histogram Distribusi Huruf (A–Z)</span>
+            </h3>
+            <span class="badge">Perbandingan frekuensi</span>
+          </div>
+          <div class="hist-grid">
+            <div class="hist-box">
+              <div class="hist-head">
+                <span class="hist-title">Input (Sebelum)</span>
+                <span class="hist-sub" id="text-hist-in-label">-</span>
+              </div>
+              <canvas id="canvas-text-hist-in" class="hist-canvas"></canvas>
+              <div class="hist-axis" id="text-hist-axis-in"><span>A</span><span>G</span><span>M</span><span>S</span><span>Z</span></div>
+            </div>
+            <div class="hist-box">
+              <div class="hist-head">
+                <span class="hist-title">Output (Sesudah)</span>
+                <span class="hist-sub" id="text-hist-out-label">-</span>
+              </div>
+              <canvas id="canvas-text-hist-out" class="hist-canvas"></canvas>
+              <div class="hist-axis" id="text-hist-axis-out"><span>A</span><span>G</span><span>M</span><span>S</span><span>Z</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabel Langkah Teks -->
         <div class="card">
           <div class="card-title-row">
             <h3 class="section-heading">
@@ -230,22 +308,22 @@
                 <line x1="3" y1="9" x2="21" y2="9"></line>
                 <line x1="9" y1="21" x2="9" y2="9"></line>
               </svg>
-              <span>Visualisasi Perhitungan Per Byte</span>
+              <span id="text-steps-heading">Visualisasi Perhitungan Per Huruf</span>
             </h3>
-            <span class="badge" id="text-steps-note">Menampilkan maksimal 24 byte pertama</span>
+            <span class="badge" id="text-steps-note">Menampilkan maksimal 26 huruf pertama</span>
           </div>
           <div class="table-wrap">
             <table class="steps-table">
-              <thead>
+              <thead id="text-steps-head">
                 <tr>
                   <th>i</th>
-                  <th>Input (Char)</th>
-                  <th>Byte Input</th>
-                  <th>Key (Char)</th>
-                  <th>Byte Key</th>
-                  <th>Rumus Modulo 256</th>
-                  <th>Byte Hasil</th>
-                  <th>Hex</th>
+                  <th>Huruf Input</th>
+                  <th>Nilai (0–25)</th>
+                  <th>Huruf Kunci</th>
+                  <th>Nilai Kunci</th>
+                  <th>Rumus Modulo 26</th>
+                  <th>Nilai Hasil</th>
+                  <th>Huruf Hasil</th>
                 </tr>
               </thead>
               <tbody id="text-steps-body"></tbody>
@@ -255,7 +333,9 @@
       </div>
     </section>
 
-    <!-- TAB 2: FILE -->
+    <!-- =====================================================
+         TAB 2: FILE & MEDIA
+         ===================================================== -->
     <section id="tab-file" class="tab-panel">
       <div class="card">
         <div class="card-header-row">
@@ -350,7 +430,7 @@
         <div class="card result-highlight">
           <div class="result-top">
             <div>
-              <h3 class="section-heading" id="file-result-title-wrap">
+              <h3 class="section-heading">
                 <svg class="icon icon-success" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
                   <polyline points="22 4 12 14.01 9 11.01"></polyline>
@@ -405,6 +485,39 @@
           </div>
         </div>
 
+        <!-- Histogram File -->
+        <div class="card">
+          <div class="card-title-row">
+            <h3 class="section-heading">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="20" x2="18" y2="10"></line>
+                <line x1="12" y1="20" x2="12" y2="4"></line>
+                <line x1="6" y1="20" x2="6" y2="14"></line>
+              </svg>
+              <span>Histogram Distribusi Byte File (0–255)</span>
+            </h3>
+            <span class="badge">Sebelum vs Sesudah</span>
+          </div>
+          <div class="hist-grid">
+            <div class="hist-box">
+              <div class="hist-head">
+                <span class="hist-title">File Input</span>
+                <span class="hist-sub" id="file-hist-in-label">-</span>
+              </div>
+              <canvas id="canvas-file-hist-in" class="hist-canvas"></canvas>
+              <div class="hist-axis"><span>0</span><span>64</span><span>128</span><span>192</span><span>255</span></div>
+            </div>
+            <div class="hist-box">
+              <div class="hist-head">
+                <span class="hist-title">File Output</span>
+                <span class="hist-sub" id="file-hist-out-label">-</span>
+              </div>
+              <canvas id="canvas-file-hist-out" class="hist-canvas"></canvas>
+              <div class="hist-axis"><span>0</span><span>64</span><span>128</span><span>192</span><span>255</span></div>
+            </div>
+          </div>
+        </div>
+
         <div class="card">
           <div class="card-title-row">
             <h3 class="section-heading">
@@ -437,54 +550,346 @@
       </div>
     </section>
 
-    <!-- TAB 3: CARA KERJA -->
+    <!-- =====================================================
+         TAB 3: STEGANOGRAFI LSB
+         ===================================================== -->
+    <section id="tab-stego" class="tab-panel">
+      <div class="card">
+        <div class="card-header-row">
+          <div class="segmented" id="stego-mode-group">
+            <button type="button" class="seg-btn active" data-mode="embed">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+              </svg>
+              <span>Sisipkan Pesan</span>
+            </button>
+            <button type="button" class="seg-btn" data-mode="extract">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <span>Ekstrak Pesan</span>
+            </button>
+          </div>
+          <span class="badge">LSB RGB + Extended Vigenère · Output PNG</span>
+        </div>
+
+        <div class="field">
+          <label for="stego-key">Kunci Rahasia (Key)</label>
+          <div class="key-input-wrap">
+            <input type="password" id="stego-key" placeholder="Masukkan kunci enkripsi pesan steganografi" autocomplete="off" />
+            <button type="button" class="btn-ghost" id="toggle-stego-key" title="Tampilkan atau sembunyikan kunci" aria-label="Tampilkan atau sembunyikan kunci">
+              <svg class="icon eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <svg class="icon eye-closed hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+                <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+                <line x1="1" y1="1" x2="23" y2="23"></line>
+              </svg>
+            </button>
+            <button type="button" class="btn-ghost" id="gen-stego-key" title="Buat kunci acak">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="16 3 21 3 21 8"></polyline>
+                <line x1="4" y1="20" x2="21" y2="3"></line>
+                <polyline points="21 16 21 21 16 21"></polyline>
+                <line x1="15" y1="15" x2="21" y2="21"></line>
+                <line x1="4" y1="4" x2="9" y2="9"></line>
+              </svg>
+              <span>Acak</span>
+            </button>
+          </div>
+          <small class="hint">Pesan dienkripsi terlebih dahulu dengan Extended Vigenère sebelum disisipkan ke pixel gambar.</small>
+        </div>
+
+        <div id="stego-dropzone" class="dropzone" tabindex="0">
+          <input type="file" id="stego-file-input" accept="image/png,image/jpeg,image/bmp,image/webp" hidden />
+          <div class="drop-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <circle cx="8.5" cy="8.5" r="1.5"></circle>
+              <polyline points="21 15 16 10 5 21"></polyline>
+            </svg>
+          </div>
+          <p class="drop-title" id="stego-drop-title">Pilih gambar cover (PNG, JPG, BMP, WebP)</p>
+          <p class="drop-sub" id="stego-drop-sub">Hasil steganografi selalu disimpan sebagai PNG (lossless) agar bit rahasia tetap utuh</p>
+          <div id="stego-file-chip" class="file-chip hidden"></div>
+        </div>
+
+        <div class="field" id="stego-message-field">
+          <div class="label-row">
+            <label for="stego-message">Pesan Rahasia yang Akan Disisipkan</label>
+            <span class="char-counter" id="stego-msg-count">0 karakter</span>
+          </div>
+          <textarea id="stego-message" rows="4" placeholder="Ketik pesan rahasia untuk disembunyikan di dalam gambar..."></textarea>
+        </div>
+
+        <div class="action-bar">
+          <button type="button" class="btn-primary" id="btn-process-stego">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            <span id="process-stego-label">Sisipkan ke Gambar</span>
+          </button>
+          <button type="button" class="btn-secondary" id="btn-clear-stego">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+            </svg>
+            <span>Reset</span>
+          </button>
+        </div>
+
+        <div id="stego-alert" class="alert hidden"></div>
+      </div>
+
+      <!-- Hasil Embed Stego -->
+      <div id="stego-embed-result" class="extra-section hidden">
+        <div class="card result-highlight">
+          <div class="result-top">
+            <div>
+              <h3 class="section-heading">
+                <svg class="icon icon-success" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+                <span>Pesan Berhasil Disisipkan ke Gambar</span>
+              </h3>
+              <p class="muted" id="stego-embed-subtitle">-</p>
+            </div>
+            <div class="action-bar" style="margin-top:0">
+              <button type="button" class="btn-secondary" id="btn-test-stego-extract">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <span>Uji Ekstrak</span>
+              </button>
+              <button type="button" class="btn-success" id="btn-download-stego">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span>Unduh PNG Stego</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-card">
+              <span class="metric-label">Dimensi Gambar</span>
+              <strong class="metric-val" id="m-stego-dim">-</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Kapasitas Terpakai</span>
+              <strong class="metric-val" id="m-stego-cap">-</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Kualitas PSNR</span>
+              <strong class="metric-val" id="m-stego-psnr">-</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Waktu Proses</span>
+              <strong class="metric-val" id="m-stego-time">-</strong>
+            </div>
+          </div>
+
+          <div class="compare-grid">
+            <div class="preview-box">
+              <span class="preview-label">Gambar Asli (Cover)</span>
+              <img id="stego-orig-preview" alt="Gambar asli" />
+            </div>
+            <div class="preview-box">
+              <span class="preview-label">Gambar Stego (Berisi Pesan Terenkripsi)</span>
+              <img id="stego-out-preview" alt="Gambar hasil steganografi" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hasil Extract Stego -->
+      <div id="stego-extract-result" class="extra-section hidden">
+        <div class="card result-highlight">
+          <div class="result-top">
+            <div>
+              <h3 class="section-heading">
+                <svg class="icon icon-success" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+                <span>Pesan Rahasia Berhasil Diekstrak</span>
+              </h3>
+              <p class="muted" id="stego-extract-subtitle">-</p>
+            </div>
+            <button type="button" class="btn-secondary" id="btn-copy-stego-msg">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span id="copy-stego-label">Salin Pesan</span>
+            </button>
+          </div>
+
+          <div class="field">
+            <label for="stego-extracted-text">Isi Pesan Rahasia</label>
+            <textarea id="stego-extracted-text" rows="4" readonly></textarea>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-card">
+              <span class="metric-label">Ukuran Pesan</span>
+              <strong class="metric-val" id="m-ext-size">-</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Dimensi Gambar</span>
+              <strong class="metric-val" id="m-ext-dim">-</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Waktu Proses</span>
+              <strong class="metric-val" id="m-ext-time">-</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Ciphertext (Hex Awal)</span>
+              <code class="metric-hash" id="m-ext-hex">-</code>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         TAB 4: RIWAYAT & LAPORAN
+         ===================================================== -->
+    <section id="tab-history" class="tab-panel">
+      <div class="card">
+        <div class="card-header-row">
+          <div>
+            <h2 class="section-heading" style="font-size:1.1rem">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+              <span>Riwayat Pengujian &amp; Laporan</span>
+            </h2>
+            <p class="muted">Mencatat otomatis setiap uji coba enkripsi, dekripsi, dan steganografi untuk dokumentasi tugas.</p>
+          </div>
+
+          <div class="action-bar" style="margin-top:0">
+            <button type="button" class="btn-primary" id="btn-export-txt" disabled>
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>Unduh Laporan (.txt)</span>
+            </button>
+            <button type="button" class="btn-secondary" id="btn-export-csv" disabled>
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="3" y1="9" x2="21" y2="9"></line>
+                <line x1="9" y1="21" x2="9" y2="9"></line>
+              </svg>
+              <span>Unduh CSV</span>
+            </button>
+            <button type="button" class="btn-secondary" id="btn-clear-history" disabled>
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+              </svg>
+              <span>Hapus</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="history-empty" class="empty-state">
+          <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+          </svg>
+          <p>Belum ada riwayat pengujian. Lakukan enkripsi, dekripsi, atau steganografi untuk mulai mencatat.</p>
+        </div>
+
+        <div id="history-table-wrap" class="table-wrap hidden">
+          <table class="steps-table">
+            <thead>
+              <tr>
+                <th>Waktu</th>
+                <th>Fitur</th>
+                <th>Mode</th>
+                <th>Objek</th>
+                <th>Ukuran</th>
+                <th>Durasi</th>
+                <th>Metrik (Entropi / PSNR)</th>
+                <th>SHA-256 (Awal)</th>
+              </tr>
+            </thead>
+            <tbody id="history-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         TAB 5: CARA KERJA
+         ===================================================== -->
     <section id="tab-guide" class="tab-panel">
       <div class="card prose">
-        <h2>Cara Kerja Extended Vigenère Cipher (256-Byte)</h2>
+        <h2>Cara Kerja Algoritma &amp; Panduan Presentasi</h2>
         <p>
-          <strong>Extended Vigenère Cipher</strong> merupakan pengembangan dari algoritma klasik Vigenère Cipher.
-          Jika Vigenère klasik hanya mengenkripsi 26 huruf alfabet (<code>A–Z</code> dengan <code>mod 26</code>),
-          maka versi <em>Extended</em> bekerja langsung pada level <strong>byte (0 sampai 255)</strong> menggunakan
-          <strong>modulo 256</strong>.
+          <strong>VigCrypt 256</strong> mengimplementasikan <strong>Vigenère Cipher Klasik (Modulo 26)</strong> beserta variasinya
+          sesuai materi kuliah (<em>Rinaldi Munir, Kriptografi Edisi Kedua, 2019</em>), lalu mengembangkannya ke
+          <strong>Extended Vigenère Cipher (Modulo 256)</strong> agar dapat mengenkripsi semua karakter dan file biner
+          (gambar, PDF, audio, video) serta <strong>Steganografi Gambar LSB</strong>.
         </p>
 
         <div class="guide-grid">
           <div class="guide-box">
-            <h3>1. Rumus Enkripsi</h3>
-            <p class="formula-big">C<sub>i</sub> = (P<sub>i</sub> + K<sub>i mod m</sub>) mod 256</p>
-            <p class="muted">Setiap byte data asli (<code>P<sub>i</sub></code>) dijumlahkan dengan byte kunci yang berulang (<code>K</code>), lalu diambil sisa bagi 256.</p>
+            <h3>1. Vigenère Standar (Mod 26 · A–Z)</h3>
+            <p class="formula-big">C<sub>i</sub> = (P<sub>i</sub> + K<sub>i mod m</sub>) mod 26</p>
+            <p class="muted">Dekripsi: <code>P<sub>i</sub> = (C<sub>i</sub> - K<sub>i mod m</sub>) mod 26</code>. Memakai indeks huruf <code>A=0</code> s.d. <code>Z=25</code>. Contoh: <code>KRIPTOGRAFI</code> + <code>KUNCI</code> → <code>ULVRBYAECNS</code>.</p>
           </div>
           <div class="guide-box">
-            <h3>2. Rumus Dekripsi</h3>
-            <p class="formula-big">P<sub>i</sub> = (C<sub>i</sub> - K<sub>i mod m</sub>) mod 256</p>
-            <p class="muted">Setiap byte terenkripsi (<code>C<sub>i</sub></code>) dikurangi dengan byte kunci yang sama persis, lalu dimodulo 256 untuk mengembalikan byte asli.</p>
+            <h3>2. Variasi Mod 26 (Auto-Key &amp; Beaufort)</h3>
+            <p class="formula-big">Beaufort: C<sub>i</sub> = (K<sub>i</sub> - P<sub>i</sub>) mod 26</p>
+            <p class="muted"><strong>Auto-Key</strong> menyambung kunci awal dengan huruf plainteks agar tidak berulang periodik. <strong>Beaufort</strong> bersifat <em>self-reciprocal</em> (rumus enkripsi &amp; dekripsi sama).</p>
           </div>
         </div>
 
-        <h3>3. Contoh Perhitungan Sederhana</h3>
-        <p>Misalkan Plaintext = <code>"HI"</code> dan Kunci = <code>"K"</code>:</p>
-        <ul>
-          <li><code>'H'</code> memiliki nilai ASCII <strong>72</strong>, dan kunci <code>'K'</code> bernilai <strong>75</strong>.</li>
-          <li><strong>Enkripsi byte ke-0:</strong> <code>(72 + 75) mod 256 = 147</code> (Hex: <code>0x93</code>).</li>
-          <li><strong>Dekripsi byte ke-0:</strong> <code>(147 - 75) mod 256 = 72</code> → kembali menjadi <code>'H'</code>.</li>
-        </ul>
+        <div class="guide-grid">
+          <div class="guide-box">
+            <h3>3. Extended Vigenère (Mod 256 · File &amp; UTF-8)</h3>
+            <p class="formula-big">C<sub>i</sub> = (P<sub>i</sub> + K<sub>i mod m</sub>) mod 256</p>
+            <p class="muted">Bekerja langsung pada level byte <code>0–255</code>, sehingga mendukung angka, spasi, simbol, gambar, PDF, audio, maupun video secara <em>lossless</em> (ukuran 1:1).</p>
+          </div>
+          <div class="guide-box">
+            <h3>4. Steganografi LSB + Extended Vigenère</h3>
+            <p class="formula-big">pixel' = (pixel &amp; 0xFE) | bit</p>
+            <p class="muted">Pesan dienkripsi dulu dengan Extended Vigenère, lalu bit-nya disisipkan ke bit terakhir (LSB) warna RGB pixel. Output disimpan <strong>PNG (lossless)</strong> dengan kualitas <code>PSNR &gt; 40 dB</code>.</p>
+          </div>
+        </div>
 
-        <h3>4. Mengapa Bisa Mengenkripsi Gambar, PDF, Audio, dan Video?</h3>
+        <h3>5. Cara Membaca Grafik Histogram &amp; Entropi</h3>
         <p>
-          Semua file digital tersimpan sebagai deretan angka <strong>byte (0–255)</strong>.
-          Karena algoritma ini beroperasi di ruang <code>0–255</code>, struktur header dan isi file (misalnya header PNG <code>89 50 4E 47</code>) ikut bergeser sehingga file tidak bisa dibuka tanpa kunci yang benar. Saat didekripsi dengan kunci yang tepat, setiap byte kembali 100% identik (dibuktikan dengan nilai <strong>SHA-256</strong> yang sama).
+          Histogram menunjukkan sebaran frekuensi huruf (<code>A–Z</code> pada Mod 26) atau byte (<code>0–255</code> pada Mod 256).
+          Data asli cenderung memiliki puncak frekuensi tertentu, sedangkan hasil enkripsi menyebar lebih merata dengan
+          <strong>Entropi Shannon</strong> yang meningkat.
         </p>
 
-        <h3>5. Kelebihan &amp; Keterbatasan</h3>
+        <h3>6. Kriptanalisis &amp; Keterbatasan</h3>
         <ul>
-          <li><strong>Kelebihan:</strong> Ringan, cepat (<code>O(n)</code>), ukuran file hasil sama persis dengan aslinya (<em>lossless</em>), mendukung semua karakter UTF-8 dan file biner, serta mudah diimplementasikan dari nol tanpa library kriptografi.</li>
-          <li><strong>Keterbatasan:</strong> Termasuk kriptografi simetris polialfabetik; jika kunci terlalu pendek pada teks panjang, secara teori rentan terhadap analisis frekuensi (metode Kasiski). Gunakan kunci yang panjang dan acak untuk keamanan yang lebih baik.</li>
+          <li><strong>Kelemahan Vigenère klasik:</strong> Jika panjang kunci pendek dan berulang, dapat dianalisis menggunakan <em>Kasiski Examination</em> dan <em>Index of Coincidence (IC)</em>.</li>
+          <li><strong>Mitigasi di aplikasi ini:</strong> Disediakan varian <strong>Auto-Key</strong> (kunci tidak berulang), <strong>Extended Mod 256</strong> (ruang simbol 256 nilai), serta kombinasi lapisan <strong>Steganografi LSB</strong>.</li>
         </ul>
       </div>
     </section>
 
     <footer class="footer">
-      Tugas Besar Kriptografi · Extended Vigenère Cipher (256-Byte) · Python &amp; Flask
+      Tugas Besar Kriptografi · Extended Vigenère Cipher (256-Byte) &amp; Steganografi LSB · Python &amp; Flask
     </footer>
   </div>
 

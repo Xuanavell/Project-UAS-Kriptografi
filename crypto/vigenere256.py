@@ -186,3 +186,19 @@ def compute_metrics(data: bytes) -> Dict[str, object]:
         "sha256": hashlib.sha256(data).hexdigest(),
         "entropy": shannon_entropy(data),
     }
+
+
+def byte_histogram(data: bytes, bins: int = 32) -> List[int]:
+    """
+    Menghitung distribusi frekuensi byte (0..255) yang dikelompokkan ke dalam `bins` batang
+    (default 32 bin, masing-masing mewakili 8 nilai byte) untuk visualisasi histogram.
+    """
+    if bins <= 0 or 256 % bins != 0:
+        raise ValueError("Jumlah bin harus pembagi dari 256 (misal 16, 32, 64, atau 256).")
+
+    bin_width = 256 // bins
+    hist = [0] * bins
+    for b in data:
+        hist[b // bin_width] += 1
+    return hist
+
