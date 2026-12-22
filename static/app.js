@@ -304,6 +304,8 @@ let textMode = "encrypt";
 const textInput = $("#text-input");
 const textOutput = $("#text-output");
 const textKey = $("#text-key");
+const textKeyField = $("#text-key-field");
+const hillMatrixField = $("#hill-matrix-field");
 const textVariant = $("#text-variant");
 const textFormat = $("#text-format");
 const textFormatWrap = $("#text-format-wrap");
@@ -320,6 +322,7 @@ const VARIANT_NAMES = {
   standard: "Vigenere Standar (Mod 26)",
   autokey: "Auto-Key Vigenere (Mod 26)",
   beaufort: "Beaufort Cipher (Mod 26)",
+  hill2x2: "Hill Cipher 2x2 (Mod 26)",
   extended256: "Extended Vigenere (Mod 256)",
 };
 
@@ -329,13 +332,40 @@ function isMod26Variant() {
   return textVariant.value !== "extended256";
 }
 
+function isHillVariant() {
+  return textVariant.value === "hill2x2";
+}
+
+function getHillMatrix() {
+  return [
+    [Number($("#hill-k00").value), Number($("#hill-k01").value)],
+    [Number($("#hill-k10").value), Number($("#hill-k11").value)],
+  ];
+}
+
+$("#btn-hill-preset").addEventListener("click", () => {
+  $("#hill-k00").value = 2;
+  $("#hill-k01").value = 1;
+  $("#hill-k10").value = 1;
+  $("#hill-k11").value = 5;
+});
+
 function updateTextModeUI() {
   const isEnc = textMode === "encrypt";
   const mod26 = isMod26Variant();
+  const hill = isHillVariant();
 
   textFormatWrap.classList.toggle("hidden", mod26);
+  textKeyField.classList.toggle("hidden", hill);
+  hillMatrixField.classList.toggle("hidden", !hill);
 
-  if (mod26) {
+  if (hill) {
+    $("#text-input-label").textContent = isEnc ? "Plaintext (Huruf A–Z)" : "Ciphertext (Huruf A–Z)";
+    $("#text-output-label").textContent = isEnc ? "Ciphertext (Huruf A–Z)" : "Plaintext (Hasil Dekripsi)";
+    textInput.placeholder = isEnc
+      ? "Ketik teks huruf A–Z (contoh: SHOFIANURULHUSN)..."
+      : "Tempelkan ciphertext huruf A–Z (contoh: RBHNQIUJCNDUGGXY)...";
+  } else if (mod26) {
     $("#text-input-label").textContent = isEnc ? "Plaintext (Huruf A–Z)" : "Ciphertext (Huruf A–Z)";
     $("#text-output-label").textContent = isEnc ? "Ciphertext (Huruf A–Z)" : "Plaintext (Hasil Dekripsi)";
     textInput.placeholder = isEnc
@@ -406,6 +436,12 @@ $("#btn-sample-text").addEventListener("click", () => {
   } else if (v === "beaufort") {
     textKey.value = "FULLMOON";
     textInput.value = "MEET ME AT MIDNIGHT";
+  } else if (v === "hill2x2") {
+    $("#hill-k00").value = 2;
+    $("#hill-k01").value = 1;
+    $("#hill-k10").value = 1;
+    $("#hill-k11").value = 5;
+    textInput.value = "SHOFIANURULHUSN";
   } else {
     textKey.value = "KRIPTO2026";
     textInput.value = "Halo! Uji coba Extended Vigenere Cipher 256-Byte (angka 123 & simbol @#).";
@@ -469,22 +505,27 @@ btnProcessText.addEventListener("click", async () => {
   const key = textKey.value;
   const variant = textVariant.value;
   const format = textFormat.value;
+  const hill = variant === "hill2x2";
 
   if (!text) {
     showAlert(textAlert, "Teks input tidak boleh kosong.");
     return;
   }
-  if (!key) {
+  if (!hill && !key) {
     showAlert(textAlert, "Kunci (key) tidak boleh kosong.");
     return;
   }
+
+  const bodyPayload = hill
+    ? { mode: textMode, variant, text, matrix: getHillMatrix() }
+    : { mode: textMode, variant, text, key, format };
 
   btnProcessText.disabled = true;
   try {
     const res = await fetch("/api/text/process", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mode: textMode, variant, text, key, format }),
+      body: JSON.stringify(bodyPayload),
     });
     const data = await res.json();
     if (!res.ok) {
@@ -515,9 +556,51 @@ btnProcessText.addEventListener("click", async () => {
       ? "Histogram Distribusi Huruf (A–Z)"
       : "Histogram Distribusi Byte (0–255)";
 
-    if (is26) {
+    if (variant === "hill2x2") {
+      const m = data.matrix;
+      const inv = data.inv_matrix;
+      $("#text-align-title").textContent = "Detail Matriks Kunci & Invers (Hill Cipher 2×2)";
+      $("#text-align-badge").textContent = `det(K) = ${data.det} · det⁻¹ mod 26 = ${data.det_inv}`;
+      const padLine = data.padded
+        ? `\nPadding         : Panjang ganjil (${data.original_length} huruf) -> ditambah 'X' menjadi ${data.cleaned_input}`
+        : "";
+      $("#text-align-pre").textContent =
+        `Matriks Kunci K : [[${m[0][0]}, ${m[0][1]}], [${m[1][0]}, ${m[1][1]}]]\n` +
+        `Determinan      : det(K) = ${data.det} (mod 26 = ${data.det_mod}), invers mod 26 = ${data.det_inv}\n` +
+        `Invers K^-1     : [[${inv[0][0]}, ${inv[0][1]}], [${inv[1][0]}, ${inv[1][1]}]]` +
+        padLine;
+      $("#text-align-card").classList.remove("hidden");
+
+      $("#text-steps-heading").textContent = "Visualisasi Perhitungan Per Pasangan Huruf (Hill 2×2)";
+      $("#text-steps-note").textContent = `Menampilkan ${data.steps.length} pasangan digram`;
+
+      $("#text-steps-head").innerHTML = `
+        <tr>
+          <th>No</th>
+          <th>Pasangan Input</th>
+          <th>Vektor Input</th>
+          <th>Perhitungan Perkalian Matriks (Mod 26)</th>
+          <th>Vektor Hasil</th>
+          <th>Pasangan Hasil</th>
+        </tr>`;
+
+      $("#text-steps-body").innerHTML = data.steps
+        .map(
+          (s) => `
+        <tr>
+          <td>${s.pair_no}</td>
+          <td><code>${escapeHtml(s.pair_in)}</code></td>
+          <td>${escapeHtml(s.vec_in)}</td>
+          <td><code>${escapeHtml(s.formula)}</code></td>
+          <td>${escapeHtml(s.vec_out)}</td>
+          <td><strong><code>${escapeHtml(s.pair_out)}</code></strong></td>
+        </tr>`
+        )
+        .join("");
+    } else if (is26) {
       const inLabel = textMode === "encrypt" ? "Plainteks " : "Cipherteks";
       const outLabel = textMode === "encrypt" ? "Cipherteks" : "Plainteks ";
+      $("#text-align-title").textContent = "Penyelarasan Huruf & Kunci (Mod 26)";
       $("#text-align-badge").textContent = VARIANT_NAMES[variant] || "Mod 26";
       $("#text-align-pre").textContent =
         `${inLabel} : ${spaceChars(data.cleaned_input)}\n` +

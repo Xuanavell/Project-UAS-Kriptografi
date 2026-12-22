@@ -12,6 +12,7 @@ import time
 from flask import Flask, Response, jsonify, render_template, request
 from werkzeug.utils import secure_filename
 
+from crypto.hill26 import process_hill2x2
 from crypto.stego_lsb import embed_message, extract_message
 from crypto.vigenere26 import process_vigenere26
 from crypto.vigenere256 import (
@@ -27,6 +28,16 @@ from crypto.vigenere256 import (
 app = Flask(__name__)
 # Batas ukuran upload file: 50 MB
 app.config["MAX_CONTENT_LENGTH"] = 50 * 1024 * 1024
+# Nonaktifkan cache browser agar perubahan HTML/CSS/JS langsung terlihat saat refresh
+app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
+app.config["TEMPLATES_AUTO_RELOAD"] = True
+
+
+@app.after_request
+def _disable_cache(response):
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    return response
 
 
 def _build_output_filename(original_name: str, mode: str) -> str:
@@ -62,12 +73,49 @@ def api_text_process():
 
     if not text:
         return jsonify({"error": "Teks input tidak boleh kosong."}), 400
-    if not key:
-        return jsonify({"error": "Kunci (key) tidak boleh kosong."}), 400
     if mode not in ("encrypt", "decrypt"):
         return jsonify({"error": "Mode harus 'encrypt' atau 'decrypt'."}), 400
 
     start = time.perf_counter()
+
+    # Varian Hill Cipher Matriks 2x2 (Modulo 26)
+    if variant == "hill2x2":
+        matrix = payload.get("matrix")
+        if matrix is None:
+            return jsonify({"error": "Matriks kunci 2x2 tidak boleh kosong."}), 400
+        try:
+            res_hill = process_hill2x2(text, matrix, mode=mode, max_pairs=30)
+        except ValueError as err:
+            return jsonify({"error": str(err)}), 400
+
+        elapsed_ms = round((time.perf_counter() - start) * 1000, 3)
+        return jsonify(
+            {
+                "mode": mode,
+                "variant": "hill2x2",
+                "modulus": 26,
+                "format": "alpha",
+                "output": res_hill["output"],
+                "cleaned_input": res_hill["cleaned_input"],
+                "original_length": res_hill["original_length"],
+                "padded": res_hill["padded"],
+                "matrix": res_hill["matrix"],
+                "det": res_hill["det"],
+                "det_mod": res_hill["det_mod"],
+                "det_inv": res_hill["det_inv"],
+                "inv_matrix": res_hill["inv_matrix"],
+                "elapsed_ms": elapsed_ms,
+                "input_metrics": res_hill["input_metrics"],
+                "output_metrics": res_hill["output_metrics"],
+                "input_histogram": res_hill["input_histogram"],
+                "output_histogram": res_hill["output_histogram"],
+                "steps": res_hill["steps"],
+                "total_bytes": res_hill["total_chars"],
+            }
+        )
+
+    if not key:
+        return jsonify({"error": "Kunci (key) tidak boleh kosong."}), 400
 
     # Varian Klasik Modulo 26 (sesuai PPT Pertemuan 2: Standar, Auto-Key, Beaufort)
     if variant in ("standard", "autokey", "beaufort"):

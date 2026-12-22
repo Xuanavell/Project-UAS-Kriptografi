@@ -343,10 +343,53 @@ body {
   white-space: pre;
 }
 
+.matrix-input-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.matrix-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 74px);
+  gap: 8px;
+  padding: 10px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+}
+
+.matrix-grid input[type="number"] {
+  width: 74px;
+  text-align: center;
+  font-weight: 600;
+  font-family: Consolas, "Courier New", monospace;
+}
+
+.matrix-help {
+  flex: 1;
+  min-width: 220px;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.matrix-help code {
+  background: var(--primary-soft);
+  color: var(--primary-text);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-family: Consolas, "Courier New", monospace;
+}
+
 /* Inputs */
 select,
 input[type="text"],
 input[type="password"],
+input[type="number"],
 textarea {
   background: var(--bg-soft);
   border: 1px solid var(--border-strong);

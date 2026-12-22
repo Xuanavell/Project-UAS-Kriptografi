@@ -13,6 +13,7 @@ import unittest
 from PIL import Image
 
 from app import app
+from crypto.hill26 import process_hill2x2
 from crypto.stego_lsb import embed_message, extract_message
 from crypto.vigenere26 import process_vigenere26
 from crypto.vigenere256 import (
@@ -133,6 +134,30 @@ class TestVigenere26Slides(unittest.TestCase):
             process_vigenere26("HALO123", "KUNCI", mode="encrypt", variant="standard")
 
 
+class TestHill26(unittest.TestCase):
+    def test_shofia_pdf_assignment_exact_match(self):
+        # Uji langsung sesuai tugas PDF: SHOFIANURULHUSN (15 huruf -> padding X) & K = [[2,1],[1,5]]
+        enc = process_hill2x2("SHOFIANURULHUSN", [[2, 1], [1, 5]], mode="encrypt")
+        self.assertTrue(enc["padded"])
+        self.assertEqual(enc["cleaned_input"], "SHOFIANURULHUSNX")
+        self.assertEqual(enc["output"], "RBHNQIUJCNDUGGXY")
+        self.assertEqual(enc["det"], 9)
+        self.assertEqual(enc["det_inv"], 3)
+        self.assertEqual(enc["inv_matrix"], [[15, 23], [23, 6]])
+        self.assertEqual(len(enc["steps"]), 8)
+        self.assertEqual(enc["steps"][0]["pair_in"], "SH")
+        self.assertEqual(enc["steps"][0]["pair_out"], "RB")
+
+        dec = process_hill2x2("RBHNQIUJCNDUGGXY", [[2, 1], [1, 5]], mode="decrypt")
+        self.assertEqual(dec["output"], "SHOFIANURULHUSNX")
+
+    def test_non_invertible_matrix_raises(self):
+        with self.assertRaises(ValueError):
+            process_hill2x2("HALO", [[2, 4], [1, 2]], mode="encrypt")
+        with self.assertRaises(ValueError):
+            process_hill2x2("HALO", [[2, 0], [0, 1]], mode="encrypt")
+
+
 class TestStegoLSB(unittest.TestCase):
     def test_embed_and_extract_roundtrip(self):
         cover_png = _make_sample_png(80, 80)
@@ -167,6 +192,33 @@ class TestFlaskAPI(unittest.TestCase):
         res = self.client.get("/")
         self.assertEqual(res.status_code, 200)
         self.assertIn(b"VigCrypt 256", res.data)
+
+    def test_text_api_hill2x2_roundtrip(self):
+        enc_res = self.client.post(
+            "/api/text/process",
+            json={
+                "mode": "encrypt",
+                "variant": "hill2x2",
+                "text": "SHOFIANURULHUSN",
+                "matrix": [[2, 1], [1, 5]],
+            },
+        )
+        self.assertEqual(enc_res.status_code, 200)
+        enc_data = enc_res.get_json()
+        self.assertEqual(enc_data["output"], "RBHNQIUJCNDUGGXY")
+        self.assertEqual(enc_data["inv_matrix"], [[15, 23], [23, 6]])
+
+        dec_res = self.client.post(
+            "/api/text/process",
+            json={
+                "mode": "decrypt",
+                "variant": "hill2x2",
+                "text": enc_data["output"],
+                "matrix": [[2, 1], [1, 5]],
+            },
+        )
+        self.assertEqual(dec_res.status_code, 200)
+        self.assertEqual(dec_res.get_json()["output"], "SHOFIANURULHUSNX")
 
     def test_text_api_mod26_variants(self):
         # Uji API Vigenère Standar sesuai Slide 4

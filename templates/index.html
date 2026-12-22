@@ -12,7 +12,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=4) }}" />
 </head>
 <body>
   <div class="app-shell">
@@ -27,7 +27,7 @@
         </div>
         <div>
           <h1>VigCrypt 256</h1>
-          <p class="subtitle">Vigenère Cipher (Mod 26 &amp; Extended Mod 256) &amp; Steganografi LSB</p>
+          <p class="subtitle">Vigenère (Mod 26 &amp; 256), Hill Cipher 2×2 &amp; Steganografi LSB</p>
         </div>
       </div>
 
@@ -124,6 +124,7 @@
                 <option value="standard" selected>Vigenère Standar (Mod 26 · A–Z)</option>
                 <option value="autokey">Auto-Key Vigenère (Mod 26 · A–Z)</option>
                 <option value="beaufort">Beaufort Cipher (Mod 26 · A–Z)</option>
+                <option value="hill2x2">Hill Cipher (Matriks 2×2 · Mod 26)</option>
                 <option value="extended256">Extended Vigenère (Mod 256 · Semua Karakter)</option>
               </select>
             </div>
@@ -137,7 +138,7 @@
           </div>
         </div>
 
-        <div class="field">
+        <div class="field" id="text-key-field">
           <label for="text-key">Kunci Rahasia (Key)</label>
           <div class="key-input-wrap">
             <input type="password" id="text-key" placeholder="Masukkan kunci (contoh: KUNCI)" autocomplete="off" />
@@ -164,6 +165,26 @@
             </button>
           </div>
           <small class="hint" id="text-key-hint">Mode Mod 26 hanya menggunakan huruf A–Z (spasi diabaikan). Pilih Extended Mod 256 untuk angka dan simbol.</small>
+        </div>
+
+        <!-- Input Matriks 2x2 untuk Hill Cipher -->
+        <div class="field hidden" id="hill-matrix-field">
+          <div class="label-row">
+            <label>Matriks Kunci K (2×2)</label>
+            <button type="button" class="btn-mini" id="btn-hill-preset">Matriks Contoh [[2, 1], [1, 5]]</button>
+          </div>
+          <div class="matrix-input-row">
+            <div class="matrix-grid" aria-label="Matriks kunci 2 kali 2">
+              <input type="number" id="hill-k00" value="2" aria-label="Baris 1 Kolom 1" />
+              <input type="number" id="hill-k01" value="1" aria-label="Baris 1 Kolom 2" />
+              <input type="number" id="hill-k10" value="1" aria-label="Baris 2 Kolom 1" />
+              <input type="number" id="hill-k11" value="5" aria-label="Baris 2 Kolom 2" />
+            </div>
+            <div class="matrix-help">
+              <p><strong>Syarat Matriks Valid:</strong> determinan <code>det(K) = (a×d − b×c)</code> harus relatif prima dengan 26 agar memiliki invers modulo 26.</p>
+              <p class="hint">Jika jumlah huruf ganjil, otomatis ditambah padding <code>X</code> di akhir.</p>
+            </div>
+          </div>
         </div>
 
         <div class="io-grid">
@@ -259,7 +280,7 @@
                 <line x1="4" y1="12" x2="20" y2="12"></line>
                 <line x1="4" y1="18" x2="20" y2="18"></line>
               </svg>
-              <span>Penyelarasan Huruf &amp; Kunci (Mod 26)</span>
+              <span id="text-align-title">Penyelarasan Huruf &amp; Kunci (Mod 26)</span>
             </h3>
             <span class="badge" id="text-align-badge">A=0 sampai Z=25</span>
           </div>
@@ -862,15 +883,21 @@
 
         <div class="guide-grid">
           <div class="guide-box">
-            <h3>3. Extended Vigenère (Mod 256 · File &amp; UTF-8)</h3>
+            <h3>3. Hill Cipher (Matriks 2×2 · Mod 26)</h3>
+            <p class="formula-big">C = (K × P) mod 26</p>
+            <p class="muted">Dekripsi: <code>P = (K⁻¹ × C) mod 26</code>. Plainteks dibagi pasangan huruf (digram), ditambah <code>X</code> bila ganjil. Syarat: <code>FPB(det(K), 26) = 1</code>.</p>
+          </div>
+          <div class="guide-box">
+            <h3>4. Extended Vigenère (Mod 256 · File &amp; UTF-8)</h3>
             <p class="formula-big">C<sub>i</sub> = (P<sub>i</sub> + K<sub>i mod m</sub>) mod 256</p>
             <p class="muted">Bekerja langsung pada level byte <code>0–255</code>, sehingga mendukung angka, spasi, simbol, gambar, PDF, audio, maupun video secara <em>lossless</em> (ukuran 1:1).</p>
           </div>
-          <div class="guide-box">
-            <h3>4. Steganografi LSB + Extended Vigenère</h3>
-            <p class="formula-big">pixel' = (pixel &amp; 0xFE) | bit</p>
-            <p class="muted">Pesan dienkripsi dulu dengan Extended Vigenère, lalu bit-nya disisipkan ke bit terakhir (LSB) warna RGB pixel. Output disimpan <strong>PNG (lossless)</strong> dengan kualitas <code>PSNR &gt; 40 dB</code>.</p>
-          </div>
+        </div>
+
+        <div class="guide-box" style="margin-bottom:12px">
+          <h3>5. Steganografi LSB + Extended Vigenère</h3>
+          <p class="formula-big">pixel' = (pixel &amp; 0xFE) | bit</p>
+          <p class="muted">Pesan dienkripsi dulu dengan Extended Vigenère, lalu bit-nya disisipkan ke bit terakhir (LSB) warna RGB pixel. Output disimpan <strong>PNG (lossless)</strong> dengan kualitas <code>PSNR &gt; 40 dB</code>.</p>
         </div>
 
         <h3>5. Cara Membaca Grafik Histogram &amp; Entropi</h3>
@@ -893,6 +920,6 @@
     </footer>
   </div>
 
-  <script src="{{ url_for('static', filename='app.js') }}"></script>
+  <script src="{{ url_for('static', filename='app.js', v=4) }}"></script>
 </body>
 </html>
