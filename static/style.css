@@ -343,6 +343,52 @@ body {
   white-space: pre;
 }
 
+.playfair-layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.pf-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 38px);
+  gap: 5px;
+  padding: 8px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
+.pf-cell {
+  width: 38px;
+  height: 38px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  font-family: Consolas, "Courier New", monospace;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.pf-cell.key-cell {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary-text);
+}
+
+.pf-info {
+  flex: 1;
+  min-width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .matrix-input-row {
   display: flex;
   flex-wrap: wrap;

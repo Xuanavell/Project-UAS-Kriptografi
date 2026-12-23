@@ -322,6 +322,7 @@ const VARIANT_NAMES = {
   standard: "Vigenere Standar (Mod 26)",
   autokey: "Auto-Key Vigenere (Mod 26)",
   beaufort: "Beaufort Cipher (Mod 26)",
+  playfair: "Playfair Cipher (5x5)",
   hill2x2: "Hill Cipher 2x2 (Mod 26)",
   extended256: "Extended Vigenere (Mod 256)",
 };
@@ -374,6 +375,14 @@ function updateTextModeUI() {
     $("#text-output-label").textContent = "Ciphertext (Huruf A–Z)";
     textInput.placeholder = "Ketik plaintext di sini untuk dienkripsi (contoh: SHOFIANURULHUSN)...";
     textOutput.placeholder = "Ketik ciphertext di sini untuk didekripsi (contoh: RBHNQIUJCNDUGGXY)...";
+  } else if (textVariant.value === "playfair") {
+    $("#text-input-label").textContent = "Plaintext (Huruf A–Z)";
+    $("#text-output-label").textContent = "Ciphertext (Huruf A–Z)";
+    textInput.placeholder = "Ketik plaintext huruf A–Z (contoh: GOODBROOMSSWEEPCLEAN)...";
+    textOutput.placeholder = "Ketik ciphertext Playfair (contoh: FPTSCQTVTFDVEVDWGWEKSLUX)...";
+    textKey.placeholder = "Masukkan frasa kunci (contoh: JALAN NAKULA SEBELAS)";
+    textKeyHint.textContent =
+      "Playfair 5×5: huruf J dibuang dari tabel kunci dan diganti I pada teks. Pasangan huruf kembar/ganjil disisipi Z.";
   } else if (mod26) {
     $("#text-input-label").textContent = "Plaintext (Huruf A–Z)";
     $("#text-output-label").textContent = "Ciphertext (Huruf A–Z)";
@@ -430,6 +439,9 @@ $("#btn-sample-text").addEventListener("click", () => {
   } else if (v === "beaufort") {
     textKey.value = "FULLMOON";
     textInput.value = "MEET ME AT MIDNIGHT";
+  } else if (v === "playfair") {
+    textKey.value = "JALAN NAKULA SEBELAS";
+    textInput.value = "GOODBROOMSSWEEPCLEAN";
   } else if (v === "hill2x2") {
     $("#hill-k00").value = 2;
     $("#hill-k01").value = 1;
@@ -454,6 +466,8 @@ $("#btn-clear-text").addEventListener("click", () => {
   syncTextCounters();
   $("#text-result-extra").classList.add("hidden");
   $("#text-align-card").classList.add("hidden");
+  $("#playfair-grid-wrap").classList.add("hidden");
+  $("#text-align-pre").classList.remove("hidden");
   lastHistograms.textIn = null;
   lastHistograms.textOut = null;
   hideAlert(textAlert);
@@ -539,9 +553,9 @@ async function runTextCrypto(mode) {
     }
     syncTextCounters();
 
-    const is26 = data.modulus === 26;
+    const isAlpha = data.modulus === 26 || data.modulus === 25;
 
-    $("#m-text-size").textContent = is26 ? `${data.total_bytes} huruf` : `${data.total_bytes} byte`;
+    $("#m-text-size").textContent = isAlpha ? `${data.total_bytes} huruf` : `${data.total_bytes} byte`;
     $("#m-text-time").textContent = `${data.elapsed_ms} ms`;
     $("#m-text-entropy").textContent = `${data.input_metrics.entropy} → ${data.output_metrics.entropy} bit`;
     $("#m-text-hash").textContent = data.output_metrics.sha256;
@@ -549,16 +563,68 @@ async function runTextCrypto(mode) {
     $("#text-hist-in-label").textContent = `Entropi: ${data.input_metrics.entropy} bit`;
     $("#text-hist-out-label").textContent = `Entropi: ${data.output_metrics.entropy} bit`;
 
-    const axisHtml = is26
+    const axisHtml = isAlpha
       ? "<span>A</span><span>G</span><span>M</span><span>S</span><span>Z</span>"
       : "<span>0</span><span>64</span><span>128</span><span>192</span><span>255</span>";
     $("#text-hist-axis-in").innerHTML = axisHtml;
     $("#text-hist-axis-out").innerHTML = axisHtml;
-    $("#text-hist-heading").textContent = is26
+    $("#text-hist-heading").textContent = isAlpha
       ? "Histogram Distribusi Huruf (A–Z)"
       : "Histogram Distribusi Byte (0–255)";
 
-    if (variant === "hill2x2") {
+    if (variant === "playfair") {
+      $("#text-align-title").textContent = "Bujursangkar Kunci 5×5 & Pasangan Bigram (Playfair)";
+      $("#text-align-badge").textContent = `Kunci unik: ${data.key_prefix}`;
+      $("#text-align-pre").classList.add("hidden");
+      $("#playfair-grid-wrap").classList.remove("hidden");
+
+      const flatCells = data.matrix_5x5.flat();
+      $("#playfair-grid").innerHTML = flatCells
+        .map(
+          (ch, idx) =>
+            `<div class="pf-cell${idx < data.key_unique_len ? " key-cell" : ""}">${escapeHtml(ch)}</div>`
+        )
+        .join("");
+
+      const inLabel = isEnc ? "Plainteks " : "Cipherteks";
+      const outLabel = isEnc ? "Cipherteks" : "Plainteks ";
+      $("#playfair-digram-pre").textContent =
+        `${inLabel} : ${data.digrams_in.join(" ")}\n` +
+        `${outLabel} : ${data.digrams_out.join(" ")}`;
+      $("#playfair-note").textContent = data.padded
+        ? "Sel biru = huruf unik kata kunci (tanpa J). Huruf Z disisipkan pada pasangan huruf kembar atau untuk menggenapkan jumlah huruf."
+        : "Sel biru = huruf unik kata kunci (tanpa J), sisanya melengkapi 25 huruf alfabet.";
+      $("#text-align-card").classList.remove("hidden");
+
+      $("#text-steps-heading").textContent = "Visualisasi Perhitungan Per Pasangan Bigram (Playfair 5×5)";
+      $("#text-steps-note").textContent = `Menampilkan ${data.steps.length} pasangan bigram`;
+
+      $("#text-steps-head").innerHTML = `
+        <tr>
+          <th>No</th>
+          <th>Bigram Input</th>
+          <th>Posisi (Baris, Kolom)</th>
+          <th>Aturan Playfair</th>
+          <th>Posisi Hasil</th>
+          <th>Bigram Hasil</th>
+        </tr>`;
+
+      $("#text-steps-body").innerHTML = data.steps
+        .map(
+          (s) => `
+        <tr>
+          <td>${s.pair_no}</td>
+          <td><code>${escapeHtml(s.pair_in)}</code></td>
+          <td><code>${escapeHtml(s.pos_in)}</code></td>
+          <td>${escapeHtml(s.rule)}</td>
+          <td><code>${escapeHtml(s.pos_out)}</code></td>
+          <td><strong><code>${escapeHtml(s.pair_out)}</code></strong></td>
+        </tr>`
+        )
+        .join("");
+    } else if (variant === "hill2x2") {
+      $("#playfair-grid-wrap").classList.add("hidden");
+      $("#text-align-pre").classList.remove("hidden");
       const m = data.matrix;
       const inv = data.inv_matrix;
       $("#text-align-title").textContent = "Detail Matriks Kunci & Invers (Hill Cipher 2×2)";
@@ -599,7 +665,9 @@ async function runTextCrypto(mode) {
         </tr>`
         )
         .join("");
-    } else if (is26) {
+    } else if (isAlpha) {
+      $("#playfair-grid-wrap").classList.add("hidden");
+      $("#text-align-pre").classList.remove("hidden");
       const inLabel = isEnc ? "Plainteks " : "Cipherteks";
       const outLabel = isEnc ? "Cipherteks" : "Plainteks ";
       $("#text-align-title").textContent = "Penyelarasan Huruf & Kunci (Mod 26)";
@@ -690,7 +758,7 @@ async function runTextCrypto(mode) {
     });
 
     const preview = text.length > 26 ? text.slice(0, 26) + "..." : text;
-    const modeLabel = is26
+    const modeLabel = isAlpha
       ? `${isEnc ? "Enkripsi" : "Dekripsi"} (${VARIANT_NAMES[variant]})`
       : `${isEnc ? "Enkripsi" : "Dekripsi"} (Mod 256 · ${format.toUpperCase()})`;
 
@@ -698,7 +766,7 @@ async function runTextCrypto(mode) {
       feature: "Teks",
       mode: modeLabel,
       target: preview,
-      size: is26 ? `${data.total_bytes} huruf` : `${data.total_bytes} B`,
+      size: isAlpha ? `${data.total_bytes} huruf` : `${data.total_bytes} B`,
       duration: `${data.elapsed_ms} ms`,
       metric: `Entropi ${data.input_metrics.entropy} -> ${data.output_metrics.entropy}`,
       sha256: data.output_metrics.sha256,

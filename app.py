@@ -13,6 +13,7 @@ from flask import Flask, Response, jsonify, render_template, request
 from werkzeug.utils import secure_filename
 
 from crypto.hill26 import process_hill2x2
+from crypto.playfair import process_playfair
 from crypto.stego_lsb import embed_message, extract_message
 from crypto.vigenere26 import process_vigenere26
 from crypto.vigenere256 import (
@@ -116,6 +117,38 @@ def api_text_process():
 
     if not key:
         return jsonify({"error": "Kunci (key) tidak boleh kosong."}), 400
+
+    # Varian Playfair Cipher (Bujursangkar 5x5, sesuai PPT Pertemuan 2)
+    if variant == "playfair":
+        try:
+            res_pf = process_playfair(text, key, mode=mode, max_pairs=36)
+        except ValueError as err:
+            return jsonify({"error": str(err)}), 400
+
+        elapsed_ms = round((time.perf_counter() - start) * 1000, 3)
+        return jsonify(
+            {
+                "mode": mode,
+                "variant": "playfair",
+                "modulus": 25,
+                "format": "alpha",
+                "output": res_pf["output"],
+                "cleaned_input": res_pf["cleaned_input"],
+                "matrix_5x5": res_pf["matrix_5x5"],
+                "key_unique_len": res_pf["key_unique_len"],
+                "key_prefix": res_pf["key_prefix"],
+                "digrams_in": res_pf["digrams_in"],
+                "digrams_out": res_pf["digrams_out"],
+                "padded": res_pf["padded"],
+                "elapsed_ms": elapsed_ms,
+                "input_metrics": res_pf["input_metrics"],
+                "output_metrics": res_pf["output_metrics"],
+                "input_histogram": res_pf["input_histogram"],
+                "output_histogram": res_pf["output_histogram"],
+                "steps": res_pf["steps"],
+                "total_bytes": res_pf["total_chars"],
+            }
+        )
 
     # Varian Klasik Modulo 26 (sesuai PPT Pertemuan 2: Standar, Auto-Key, Beaufort)
     if variant in ("standard", "autokey", "beaufort"):

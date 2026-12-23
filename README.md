@@ -10,6 +10,7 @@ Aplikasi web lokal berbasis **Python + Flask** untuk **enkripsi/dekripsi teks, s
    - **Vigenère Standar (`mod 26`, A–Z)** — persis sesuai materi Pertemuan 2 (contoh: `KRIPTOGRAFI` + `KUNCI` → `ULVRBYAECNS`), dilengkapi kotak penyelarasan huruf & kunci serta histogram huruf `A–Z`.
    - **Auto-Key Vigenère (`mod 26`)** — kunci awal disambung dengan plainteks agar tidak berulang periodik.
    - **Beaufort Cipher (`mod 26`)** — bersifat *self-reciprocal* (`C = (K - P) mod 26`).
+   - **Playfair Cipher (`Bujursangkar 5×5`)** — enkripsi pasangan huruf (bigram) sesuai Slide 10–13 Pertemuan 2 (contoh: `"GOODBROOMSSWEEPCLEAN"` + kunci `"JALAN NAKULA SEBELAS"` → `"FPTSCQTVTFDVEVDWGWEKSLUX"`), lengkap dengan visualisasi tabel 5×5.
    - **Hill Cipher (`Matriks 2×2 · mod 26`)** — perkalian matriks `C = K × P (mod 26)`, lengkap dengan determinan, invers matriks `K⁻¹ mod 26`, padding `X` otomatis, dan rincian per pasangan digram.
    - **Extended Vigenère (`mod 256`)** — mendukung seluruh karakter UTF-8 (angka, spasi, simbol) dengan output **Base64** dan **Hexadecimal**, histogram byte `0–255`, dan tabel perhitungan per byte.
 2. **Enkripsi & Dekripsi File & Media**
@@ -34,6 +35,7 @@ PROJECT UAS/
 ├── crypto/
 │   ├── __init__.py
 │   ├── hill26.py              # Hill Cipher Matriks 2x2 (Mod 26, determinan & invers K⁻¹)
+│   ├── playfair.py            # Playfair Cipher Bujursangkar 5x5 (sesuai Slide 10-13)
 │   ├── vigenere26.py          # Vigenère Standar, Auto-Key & Beaufort (Mod 26, A-Z)
 │   ├── vigenere256.py         # Extended Vigenère 256-Byte, Entropi, SHA-256, Histogram
 │   └── stego_lsb.py           # Steganografi LSB RGB + MSE & PSNR

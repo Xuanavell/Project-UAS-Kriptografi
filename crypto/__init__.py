@@ -1,4 +1,5 @@
 from .hill26 import invert_matrix_2x2_mod26, process_hill2x2
+from .playfair import build_playfair_square, process_playfair
 from .vigenere26 import alpha_histogram, process_vigenere26
 from .vigenere256 import (
     byte_histogram,
@@ -14,6 +15,8 @@ from .stego_lsb import embed_message, extract_message
 __all__ = [
     "invert_matrix_2x2_mod26",
     "process_hill2x2",
+    "build_playfair_square",
+    "process_playfair",
     "alpha_histogram",
     "process_vigenere26",
     "encrypt_bytes",

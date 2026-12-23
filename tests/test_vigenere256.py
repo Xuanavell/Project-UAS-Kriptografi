@@ -14,6 +14,7 @@ from PIL import Image
 
 from app import app
 from crypto.hill26 import process_hill2x2
+from crypto.playfair import build_playfair_square, process_playfair
 from crypto.stego_lsb import embed_message, extract_message
 from crypto.vigenere26 import process_vigenere26
 from crypto.vigenere256 import (
@@ -134,6 +135,35 @@ class TestVigenere26Slides(unittest.TestCase):
             process_vigenere26("HALO123", "KUNCI", mode="encrypt", variant="standard")
 
 
+class TestPlayfair5x5Slides(unittest.TestCase):
+    def test_slide12_square_jalan_nakula_sebelas(self):
+        matrix, flat, unique_len = build_playfair_square("JALAN NAKULA SEBELAS")
+        self.assertEqual(flat, "ALNKUSEBCDFGHIMOPQRTVWXYZ")
+        self.assertEqual(unique_len, 8)
+        self.assertEqual(matrix[0], ["A", "L", "N", "K", "U"])
+        self.assertEqual(matrix[1], ["S", "E", "B", "C", "D"])
+        self.assertEqual(matrix[4], ["V", "W", "X", "Y", "Z"])
+
+    def test_slide11_13_good_brooms_sweep_clean(self):
+        enc = process_playfair("GOODBROOMSSWEEPCLEAN", "JALAN NAKULA SEBELAS", mode="encrypt")
+        self.assertEqual(
+            enc["digrams_in"],
+            ["GO", "OD", "BR", "OZ", "OM", "SZ", "SW", "EZ", "EP", "CL", "EA", "NZ"],
+        )
+        self.assertEqual(
+            enc["digrams_out"],
+            ["FP", "TS", "CQ", "TV", "TF", "DV", "EV", "DW", "GW", "EK", "SL", "UX"],
+        )
+        self.assertEqual(enc["output"], "FPTSCQTVTFDVEVDWGWEKSLUX")
+
+        dec = process_playfair("FPTSCQTVTFDVEVDWGWEKSLUX", "JALAN NAKULA SEBELAS", mode="decrypt")
+        self.assertEqual(dec["output"], "GOODBROZOMSZSWEZEPCL" + "EANZ")
+
+    def test_odd_ciphertext_decrypt_raises(self):
+        with self.assertRaises(ValueError):
+            process_playfair("ABC", "KUNCI", mode="decrypt")
+
+
 class TestHill26(unittest.TestCase):
     def test_shofia_pdf_assignment_exact_match(self):
         # Uji langsung sesuai tugas PDF: SHOFIANURULHUSN (15 huruf -> padding X) & K = [[2,1],[1,5]]
@@ -192,6 +222,33 @@ class TestFlaskAPI(unittest.TestCase):
         res = self.client.get("/")
         self.assertEqual(res.status_code, 200)
         self.assertIn(b"VigCrypt 256", res.data)
+
+    def test_text_api_playfair_roundtrip(self):
+        enc_res = self.client.post(
+            "/api/text/process",
+            json={
+                "mode": "encrypt",
+                "variant": "playfair",
+                "text": "GOODBROOMSSWEEPCLEAN",
+                "key": "JALAN NAKULA SEBELAS",
+            },
+        )
+        self.assertEqual(enc_res.status_code, 200)
+        enc_data = enc_res.get_json()
+        self.assertEqual(enc_data["output"], "FPTSCQTVTFDVEVDWGWEKSLUX")
+        self.assertEqual(len(enc_data["matrix_5x5"]), 5)
+
+        dec_res = self.client.post(
+            "/api/text/process",
+            json={
+                "mode": "decrypt",
+                "variant": "playfair",
+                "text": enc_data["output"],
+                "key": "JALAN NAKULA SEBELAS",
+            },
+        )
+        self.assertEqual(dec_res.status_code, 200)
+        self.assertEqual(dec_res.get_json()["output"], "GOODBROZOMSZSWEZEPCLEANZ")
 
     def test_text_api_hill2x2_roundtrip(self):
         enc_res = self.client.post(
