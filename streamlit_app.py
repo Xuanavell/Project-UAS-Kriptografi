@@ -111,8 +111,11 @@ def apply_custom_css() -> None:
         }}
         .block-container {{
             max-width: 1040px;
-            padding-top: 1.5rem;
+            padding-top: 3.75rem;
             padding-bottom: 2.5rem;
+        }}
+        header[data-testid="stHeader"] {{
+            background: transparent;
         }}
         h1, h2, h3, h4, p, label, .stMarkdown, .stCaption {{
             color: {text};
@@ -186,6 +189,21 @@ def apply_custom_css() -> None:
             background-color: {soft} !important;
             color: {text} !important;
             border-color: {border} !important;
+        }}
+        button[kind="primary"],
+        button[kind="primary"] p,
+        button[data-testid="stBaseButton-primary"],
+        button[data-testid="stBaseButton-primary"] p {{
+            color: #ffffff !important;
+        }}
+        button[kind="secondary"],
+        button[data-testid="stBaseButton-secondary"] {{
+            background-color: {card} !important;
+            border-color: {border} !important;
+        }}
+        button[kind="secondary"] p,
+        button[data-testid="stBaseButton-secondary"] p {{
+            color: {text} !important;
         }}
         </style>
         """,
@@ -386,16 +404,18 @@ def toggle_theme() -> None:
 # =========================================================
 apply_custom_css()
 
-h_left, h_right = st.columns([5, 1.3])
+h_left, h_right = st.columns([5, 1.3], vertical_alignment="center")
 with h_left:
-    st.markdown("## VigCrypt 256")
+    st.markdown("<h2 style='margin:0;padding:0'>VigCrypt 256</h2>", unsafe_allow_html=True)
     st.markdown(
-        '<div class="vc-subtitle">Vigenère (Mod 26 &amp; 256), Playfair 5×5, Hill Cipher 2×2 &amp; Steganografi LSB</div>',
+        '<div class="vc-subtitle" style="margin-top:4px;margin-bottom:0">Vigenère (Mod 26 &amp; 256), Playfair 5×5, Hill Cipher 2×2 &amp; Steganografi LSB</div>',
         unsafe_allow_html=True,
     )
 with h_right:
     btn_label = "Mode Terang" if st.session_state["theme_mode"] == "dark" else "Mode Gelap"
     st.button(btn_label, on_click=toggle_theme, use_container_width=True)
+
+st.markdown("<div style='height:8px'></div>", unsafe_allow_html=True)
 
 tab_text, tab_file, tab_stego, tab_history, tab_guide = st.tabs(
     ["Teks", "File & Media", "Steganografi", f"Riwayat ({len(st.session_state['history'])})", "Cara Kerja"]
