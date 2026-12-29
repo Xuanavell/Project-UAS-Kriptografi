@@ -23,7 +23,6 @@ from typing import Dict, List
 import streamlit as st
 
 from crypto.hill26 import process_hill2x2
-from crypto.playfair import process_playfair
 from crypto.stego_lsb import embed_message, extract_message
 from crypto.vigenere26 import process_vigenere26
 from crypto.vigenere256 import (
@@ -73,7 +72,6 @@ VARIANT_MAP = {
     "Vigenère Standar (Mod 26 · A–Z)": "standard",
     "Auto-Key Vigenère (Mod 26 · A–Z)": "autokey",
     "Beaufort Cipher (Mod 26 · A–Z)": "beaufort",
-    "Playfair Cipher (Bujursangkar 5×5)": "playfair",
     "Hill Cipher (Matriks 2×2 · Mod 26)": "hill2x2",
     "Extended Vigenère (Mod 256 · Semua Karakter)": "extended256",
 }
@@ -263,9 +261,6 @@ def cb_random_key() -> None:
     if v == "extended256":
         alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*"
         length = 14
-    elif v == "playfair":
-        alphabet = "ABCDEFGHIKLMNOPQRSTUVWXYZ"
-        length = 8
     else:
         alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
         length = 8
@@ -286,9 +281,6 @@ def cb_fill_sample() -> None:
     elif v == "beaufort":
         st.session_state["txt_key"] = "FULLMOON"
         st.session_state["txt_plain"] = "MEET ME AT MIDNIGHT"
-    elif v == "playfair":
-        st.session_state["txt_key"] = "JALAN NAKULA SEBELAS"
-        st.session_state["txt_plain"] = "GOODBROOMSSWEEPCLEAN"
     elif v == "hill2x2":
         st.session_state["hill_k00"] = 2
         st.session_state["hill_k01"] = 1
@@ -339,8 +331,6 @@ def cb_run_text(mode: str) -> None:
                 [int(st.session_state["hill_k10"]), int(st.session_state["hill_k11"])],
             ]
             data = process_hill2x2(source_text, mat, mode=mode, max_pairs=30)
-        elif variant == "playfair":
-            data = process_playfair(source_text, key, mode=mode, max_pairs=36)
         elif variant in ("standard", "autokey", "beaufort"):
             data = process_vigenere26(source_text, key, mode=mode, variant=variant, max_rows=26)
         else:
@@ -408,7 +398,7 @@ h_left, h_right = st.columns([5, 1.3], vertical_alignment="center")
 with h_left:
     st.markdown("<h2 style='margin:0;padding:0'>VigCrypt 256</h2>", unsafe_allow_html=True)
     st.markdown(
-        '<div class="vc-subtitle" style="margin-top:4px;margin-bottom:0">Vigenère (Mod 26 &amp; 256), Playfair 5×5, Hill Cipher 2×2 &amp; Steganografi LSB</div>',
+        '<div class="vc-subtitle" style="margin-top:4px;margin-bottom:0">Vigenère (Mod 26 &amp; 256), Hill Cipher 2×2 &amp; Steganografi LSB</div>',
         unsafe_allow_html=True,
     )
 with h_right:
@@ -456,7 +446,7 @@ with tab_text:
             st.text_input(
                 "Kunci Rahasia (Key)",
                 key="txt_key",
-                placeholder="Masukkan kunci (misal: KUNCI / JALAN NAKULA SEBELAS / KRIPTO2026)",
+                placeholder="Masukkan kunci (misal: KUNCI / KRIPTO2026)",
             )
         with r_col:
             st.markdown("<div style='height:28px'></div>", unsafe_allow_html=True)
@@ -508,32 +498,9 @@ with tab_text:
         m3.metric("Entropi (In → Out)", f"{res['input_metrics']['entropy']} → {res['output_metrics']['entropy']} bit")
         m4.metric("SHA-256 Output", str(res["output_metrics"]["sha256"])[:14] + "...")
 
-        # Kotak Penyelarasan / Tabel Playfair / Detail Matriks Hill
+        # Kotak Penyelarasan / Detail Matriks Hill
         v_code = res["variant"]
-        if v_code == "playfair":
-            st.markdown("#### Bujursangkar Kunci 5×5 & Pasangan Bigram (Playfair)")
-            pf_c1, pf_c2 = st.columns([1.3, 2.7])
-            with pf_c1:
-                rows_html = []
-                idx_cell = 0
-                for row in res["matrix_5x5"]:
-                    tds = []
-                    for ch in row:
-                        cls = ' class="key-cell"' if idx_cell < res["key_unique_len"] else ""
-                        tds.append(f"<td{cls}>{ch}</td>")
-                        idx_cell += 1
-                    rows_html.append("<tr>" + "".join(tds) + "</tr>")
-                st.markdown(f'<table class="pf-table">{"".join(rows_html)}</table>', unsafe_allow_html=True)
-                st.caption(f"Sel biru = huruf unik kunci ({res['key_prefix']}), tanpa J.")
-            with pf_c2:
-                in_lbl = "Plainteks " if res["mode"] == "encrypt" else "Cipherteks"
-                out_lbl = "Cipherteks" if res["mode"] == "encrypt" else "Plainteks "
-                digram_str = (
-                    f"{in_lbl} : {' '.join(res['digrams_in'])}\n"
-                    f"{out_lbl} : {' '.join(res['digrams_out'])}"
-                )
-                st.markdown(f'<div class="vc-pre">{digram_str}</div>', unsafe_allow_html=True)
-        elif v_code == "hill2x2":
+        if v_code == "hill2x2":
             st.markdown("#### Detail Matriks Kunci & Invers (Hill Cipher 2×2)")
             km = res["matrix"]
             inv = res["inv_matrix"]
@@ -574,19 +541,7 @@ with tab_text:
 
         # Tabel Langkah Perhitungan
         st.markdown("#### Visualisasi Langkah Perhitungan")
-        if v_code == "playfair":
-            rows = [
-                {
-                    "No": s["pair_no"],
-                    "Bigram Input": s["pair_in"],
-                    "Posisi (Baris, Kolom)": s["pos_in"],
-                    "Aturan Playfair": s["rule"],
-                    "Posisi Hasil": s["pos_out"],
-                    "Bigram Hasil": s["pair_out"],
-                }
-                for s in res["steps"]
-            ]
-        elif v_code == "hill2x2":
+        if v_code == "hill2x2":
             rows = [
                 {
                     "No": s["pair_no"],
@@ -923,7 +878,7 @@ with tab_history:
         txt_lines = [
             "================================================================",
             "LAPORAN HASIL PENGUJIAN APLIKASI KRIPTOGRAFI VIGCRYPT 256",
-            "Algoritma : Vigenere (Mod 26 & 256), Playfair 5x5, Hill 2x2, Steganografi LSB",
+            "Algoritma : Vigenere (Mod 26 & 256), Hill 2x2, Steganografi LSB",
             f"Tanggal   : {datetime.now().strftime('%d/%m/%Y %H:%M:%S')}",
             f"Total Uji : {len(history_list)} pengujian",
             "================================================================",
@@ -997,21 +952,17 @@ with tab_guide:
         2. **Auto-Key Vigenère & Beaufort Cipher (`Mod 26`)**
            - **Auto-Key** menyambung kunci awal dengan plainteks agar kunci tidak berulang secara periodik.
            - **Beaufort** memakai rumus `C[i] = (K[i] - P[i]) mod 26` yang bersifat *self-reciprocal* (rumus enkripsi dan dekripsi sama).
-        3. **Playfair Cipher (`Bujursangkar 5×5`)**
-           - Membentuk tabel 5×5 dari kata kunci (membuang `J` dan huruf duplikat), membagi teks menjadi pasangan huruf (bigram) dengan sisipan `Z` untuk huruf kembar/ganjil.
-           - Aturan: satu baris geser kanan, satu kolom geser bawah, beda baris & kolom tukar kolom (persegi panjang).
-           - Contoh: `GOODBROOMSSWEEPCLEAN` + kunci `JALAN NAKULA SEBELAS` → `FPTSCQTVTFDVEVDWGWEKSLUX`.
-        4. **Hill Cipher (`Matriks 2×2 · Mod 26`)**
+        3. **Hill Cipher (`Matriks 2×2 · Mod 26`)**
            - Enkripsi: `C = (K × P) mod 26` | Dekripsi: `P = (K⁻¹ × C) mod 26`.
            - Syarat matriks valid: `FPB(det(K) mod 26, 26) = 1`.
            - Contoh: `SHOFIANURULHUSN` + matriks `[[2, 1], [1, 5]]` → `RBHNQIUJCNDUGGXY`.
-        5. **Extended Vigenère (`Mod 256 · Semua Karakter & File`)**
+        4. **Extended Vigenère (`Mod 256 · Semua Karakter & File`)**
            - Bekerja pada level byte `0–255` (`C[i] = (P[i] + K[i mod m]) mod 256`), sehingga mendukung huruf besar/kecil, angka, simbol, dan seluruh file biner (gambar, PDF, audio, video) secara *lossless* (ukuran 1:1, dibuktikan dengan **SHA-256**).
-        6. **Steganografi LSB + Extended Vigenère**
+        5. **Steganografi LSB + Extended Vigenère**
            - Pesan rahasia dienkripsi dulu dengan Extended Vigenère lalu bit-nya disisipkan ke bit paling belakang (*Least Significant Bit*) warna RGB pixel gambar.
            - Disimpan sebagai **PNG (lossless)** agar bit rahasia tidak rusak oleh kompresi, dengan kualitas kemiripan diukur memakai **PSNR (> 40 dB)**.
         """
     )
 
 st.markdown("---")
-st.caption("Tugas Besar Kriptografi · Vigenère, Playfair 5×5, Hill Cipher 2×2 & Steganografi LSB · Python & Streamlit")
+st.caption("Tugas Besar Kriptografi · Vigenère (Mod 26 & 256), Hill Cipher 2×2 & Steganografi LSB · Python & Streamlit")
